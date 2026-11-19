@@ -1,146 +1,169 @@
 "use client";
 
-import type { ComponentProps, HTMLAttributes } from "react";
+import type { FileIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
 import {
   CheckIcon,
   CopyIcon,
-  FileIcon,
-  GitCommitIcon,
-  MinusIcon,
-  PlusIcon,
+  FileInputIcon,
+  FileMinusIcon,
+  FilePenIcon,
+  FilePlusIcon,
+  GitCommitHorizontalIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Children,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Avatar, AvatarFallback } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceDescription,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
 
-export type CommitProps = ComponentProps<typeof Collapsible>;
+export type CommitProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
 
-export function Commit({ className, children, ...props }: CommitProps) {
-  return (
-    <Collapsible
-      className={cn("rounded-lg border bg-background", className)}
-      {...props}
-    >
-      {children}
-    </Collapsible>
-  );
-}
-
-export type CommitHeaderProps = ComponentProps<typeof CollapsibleTrigger>;
-
-export function CommitHeader({
+export function Commit({
   className,
+  open,
+  defaultOpen = false,
+  onOpenChange,
   children,
   ...props
-}: CommitHeaderProps) {
+}: CommitProps) {
+  const [isOpen, setIsOpen] = useControllableState({
+    prop: open,
+    defaultProp: defaultOpen,
+  });
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [setIsOpen, onOpenChange],
+  );
+
   return (
-    <CollapsibleTrigger asChild {...props}>
-      <div
-        className={cn(
-          "group flex cursor-pointer items-center justify-between gap-4 p-3 text-left transition-colors hover:opacity-80",
-          className,
-        )}
+    <Trace className={className}>
+      <TraceCollapsible
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+        {...props}
       >
         {children}
-      </div>
-    </CollapsibleTrigger>
+      </TraceCollapsible>
+    </Trace>
   );
 }
 
-export type CommitHashProps = HTMLAttributes<HTMLSpanElement>;
+export type CommitHeaderProps = ComponentProps<typeof TraceCollapsibleTrigger>;
 
-export function CommitHash({
-  className,
-  children,
-  ...props
-}: CommitHashProps) {
+function isHeaderAction(child: ReactNode) {
   return (
-    <span className={cn("font-mono text-xs", className)} {...props}>
-      <GitCommitIcon className="mr-1 inline-block size-3" />
-      {children}
-    </span>
+    isValidElement(child)
+    && (child.type === CommitActions || child.type === CommitCopyButton)
   );
 }
 
-export type CommitMessageProps = HTMLAttributes<HTMLSpanElement>;
+export function CommitHeader({ children, ...props }: CommitHeaderProps) {
+  // A button cannot sit inside the trigger, so actions render next to it.
+  // eslint-disable-next-line react/no-children-to-array
+  const items = Children.toArray(children);
+  const actions = items.filter(isHeaderAction);
 
-export function CommitMessage({
-  className,
-  children,
-  ...props
-}: CommitMessageProps) {
-  return (
-    <span className={cn("font-medium text-sm", className)} {...props}>
-      {children}
-    </span>
+  const trigger = (
+    <TraceCollapsibleTrigger {...props}>
+      <TraceLine>
+        <TraceIcon>
+          <GitCommitHorizontalIcon />
+        </TraceIcon>
+        {items.filter(child => !isHeaderAction(child))}
+      </TraceLine>
+    </TraceCollapsibleTrigger>
   );
-}
 
-export type CommitMetadataProps = HTMLAttributes<HTMLDivElement>;
+  if (actions.length === 0) {
+    return trigger;
+  }
 
-export function CommitMetadata({
-  className,
-  children,
-  ...props
-}: CommitMetadataProps) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2 text-muted-foreground text-xs",
-        className,
-      )}
-      {...props}
-    >
-      {children}
+    <div className="flex min-w-0 items-center gap-1">
+      {trigger}
+      {actions}
     </div>
   );
 }
 
-export type CommitSeparatorProps = HTMLAttributes<HTMLSpanElement>;
+export type CommitHashProps = ComponentProps<"span">;
 
-export function CommitSeparator({
-  className,
-  children,
-  ...props
-}: CommitSeparatorProps) {
+export function CommitHash({ className, ...props }: CommitHashProps) {
+  return <span className={cn("font-mono", className)} {...props} />;
+}
+
+export type CommitMessageProps = ComponentProps<typeof TraceTitle>;
+
+export function CommitMessage(props: CommitMessageProps) {
+  return <TraceTitle {...props} />;
+}
+
+export type CommitMetadataProps = ComponentProps<typeof TraceDescription>;
+
+export function CommitMetadata({ className, ...props }: CommitMetadataProps) {
   return (
-    <span className={className} {...props}>
+    <TraceDescription
+      className={cn("flex items-center gap-1.5", className)}
+      {...props}
+    />
+  );
+}
+
+export type CommitSeparatorProps = ComponentProps<"span">;
+
+export function CommitSeparator({ children, ...props }: CommitSeparatorProps) {
+  return (
+    <span aria-hidden="true" {...props}>
       {children ?? "•"}
     </span>
   );
 }
 
-export type CommitInfoProps = HTMLAttributes<HTMLDivElement>;
+export type CommitInfoProps = ComponentProps<"span">;
 
-export function CommitInfo({
-  className,
-  children,
-  ...props
-}: CommitInfoProps) {
+export function CommitInfo({ className, ...props }: CommitInfoProps) {
   return (
-    <div className={cn("flex flex-1 flex-col", className)} {...props}>
-      {children}
-    </div>
+    <span
+      className={cn("flex min-w-0 items-center gap-2", className)}
+      {...props}
+    />
   );
 }
 
-export type CommitAuthorProps = HTMLAttributes<HTMLDivElement>;
+export type CommitAuthorProps = ComponentProps<"span">;
 
-export function CommitAuthor({
-  className,
-  children,
-  ...props
-}: CommitAuthorProps) {
+export function CommitAuthor({ className, ...props }: CommitAuthorProps) {
   return (
-    <div className={cn("flex items-center", className)} {...props}>
-      {children}
-    </div>
+    <span className={cn("flex shrink-0 items-center", className)} {...props} />
   );
 }
 
@@ -150,17 +173,16 @@ export type CommitAuthorAvatarProps = ComponentProps<typeof Avatar> & {
 
 export function CommitAuthorAvatar({
   initials,
-  className,
   ...props
 }: CommitAuthorAvatarProps) {
   return (
-    <Avatar className={cn("size-8", className)} {...props}>
-      <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+    <Avatar size="sm" {...props}>
+      <AvatarFallback>{initials}</AvatarFallback>
     </Avatar>
   );
 }
 
-export type CommitTimestampProps = HTMLAttributes<HTMLTimeElement> & {
+export type CommitTimestampProps = ComponentProps<"time"> & {
   date: Date;
 };
 
@@ -177,7 +199,6 @@ function formatRelativeDate(date: Date) {
 
 export function CommitTimestamp({
   date,
-  className,
   children,
   ...props
 }: CommitTimestampProps) {
@@ -193,37 +214,21 @@ export function CommitTimestamp({
   }, [updateFormatted]);
 
   return (
-    <time
-      className={cn("text-xs", className)}
-      dateTime={date.toISOString()}
-      {...props}
-    >
+    <time dateTime={date.toISOString()} {...props}>
       {children ?? formatted}
     </time>
   );
 }
 
-export type CommitActionsProps = HTMLAttributes<HTMLDivElement>;
+export type CommitActionsProps = ComponentProps<"div">;
 
-const handleActionsClick = (e: React.MouseEvent) => e.stopPropagation();
-const handleActionsKeyDown = (e: React.KeyboardEvent) => e.stopPropagation();
-
-export function CommitActions({
-  className,
-  children,
-  ...props
-}: CommitActionsProps) {
+export function CommitActions({ className, ...props }: CommitActionsProps) {
   return (
-  // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
-      className={cn("flex items-center gap-1", className)}
-      onClick={handleActionsClick}
-      onKeyDown={handleActionsKeyDown}
+      className={cn("flex shrink-0 items-center gap-1", className)}
       role="group"
       {...props}
-    >
-      {children}
-    </div>
+    />
   );
 }
 
@@ -240,29 +245,30 @@ export function CommitCopyButton({
   onError,
   timeout = 2000,
   children,
-  className,
   ...props
 }: CommitCopyButtonProps) {
   const [isCopied, setIsCopied] = useState(false);
   const timeoutRef = useRef<number>(0);
 
   const copyToClipboard = useCallback(async () => {
-    if (typeof window === "undefined" || !navigator?.clipboard?.writeText) {
-      onError?.(new Error("Clipboard API not available"));
+    if (isCopied) {
       return;
     }
 
     try {
-      if (!isCopied) {
-        await navigator.clipboard.writeText(hash);
-        setIsCopied(true);
-        onCopy?.();
-        timeoutRef.current = window.setTimeout(setIsCopied, timeout, false);
-      }
+      await navigator.clipboard.writeText(hash);
     } catch (error) {
-      onError?.(error as Error);
+      if (!onError) {
+        throw error;
+      }
+      onError(error as Error);
+      return;
     }
-  }, [hash, onCopy, onError, timeout, isCopied]);
+
+    setIsCopied(true);
+    onCopy?.();
+    timeoutRef.current = window.setTimeout(setIsCopied, timeout, false);
+  }, [hash, isCopied, onCopy, onError, timeout]);
 
   useEffect(
     () => () => {
@@ -274,173 +280,117 @@ export function CommitCopyButton({
   const Icon = isCopied ? CheckIcon : CopyIcon;
 
   return (
-    <Button
-      className={cn("size-7 shrink-0", className)}
-      onClick={copyToClipboard}
-      size="icon"
-      variant="ghost"
-      {...props}
-    >
-      {children ?? <Icon size={14} />}
-    </Button>
+    <>
+      <Button
+        aria-label={isCopied ? "Copied" : "Copy commit hash"}
+        onClick={copyToClipboard}
+        size="icon-xs"
+        variant="ghost"
+        {...props}
+      >
+        {children ?? <Icon />}
+      </Button>
+      <span aria-live="polite" className="sr-only">
+        {isCopied ? "Copied" : ""}
+      </span>
+    </>
   );
 }
 
-export type CommitContentProps = ComponentProps<typeof CollapsibleContent>;
+export type CommitContentProps = ComponentProps<typeof TraceCollapsibleContent>;
 
-export function CommitContent({
-  className,
-  children,
-  ...props
-}: CommitContentProps) {
-  return (
-    <CollapsibleContent className={cn("border-t p-3", className)} {...props}>
-      {children}
-    </CollapsibleContent>
-  );
+export function CommitContent(props: CommitContentProps) {
+  return <TraceCollapsibleContent {...props} />;
 }
 
-export type CommitFilesProps = HTMLAttributes<HTMLDivElement>;
+export type CommitFilesProps = ComponentProps<typeof Trace>;
 
-export function CommitFiles({
-  className,
-  children,
-  ...props
-}: CommitFilesProps) {
-  return (
-    <div className={cn("space-y-1", className)} {...props}>
-      {children}
-    </div>
-  );
+export function CommitFiles(props: CommitFilesProps) {
+  return <Trace {...props} />;
 }
 
-export type CommitFileProps = HTMLAttributes<HTMLDivElement>;
+export type CommitFileProps = ComponentProps<typeof TraceLine>;
 
-export function CommitFile({
-  className,
-  children,
-  ...props
-}: CommitFileProps) {
-  return (
-    <div
-      className={cn(
-        "flex items-center justify-between gap-2 rounded px-2 py-1 text-sm hover:bg-muted/50",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
+export function CommitFile(props: CommitFileProps) {
+  return <TraceLine {...props} />;
 }
 
-export type CommitFileInfoProps = HTMLAttributes<HTMLDivElement>;
+export type CommitFileInfoProps = ComponentProps<"span">;
 
-export function CommitFileInfo({
-  className,
-  children,
-  ...props
-}: CommitFileInfoProps) {
-  return (
-    <div className={cn("flex min-w-0 items-center gap-2", className)} {...props}>
-      {children}
-    </div>
-  );
-}
-
-const fileStatusStyles = {
-  added: "text-green-600 dark:text-green-400",
-  deleted: "text-red-600 dark:text-red-400",
-  modified: "text-yellow-600 dark:text-yellow-400",
-  renamed: "text-blue-600 dark:text-blue-400",
-};
-
-const fileStatusLabels = {
-  added: "A",
-  deleted: "D",
-  modified: "M",
-  renamed: "R",
-};
-
-export type CommitFileStatusProps = HTMLAttributes<HTMLSpanElement> & {
-  status: "added" | "modified" | "deleted" | "renamed";
-};
-
-export function CommitFileStatus({
-  status,
-  className,
-  children,
-  ...props
-}: CommitFileStatusProps) {
+export function CommitFileInfo({ className, ...props }: CommitFileInfoProps) {
   return (
     <span
-      className={cn(
-        "font-medium font-mono text-xs",
-        fileStatusStyles[status],
-        className,
-      )}
-      {...props}
-    >
-      {children ?? fileStatusLabels[status]}
-    </span>
-  );
-}
-
-export type CommitFileIconProps = ComponentProps<typeof FileIcon>;
-
-export function CommitFileIcon({
-  className,
-  ...props
-}: CommitFileIconProps) {
-  return (
-    <FileIcon
-      className={cn("size-3.5 shrink-0 text-muted-foreground", className)}
+      className={cn("flex min-w-0 items-center gap-2", className)}
       {...props}
     />
   );
 }
 
-export type CommitFilePathProps = HTMLAttributes<HTMLSpanElement>;
+const fileStatusIcons = {
+  added: FilePlusIcon,
+  deleted: FileMinusIcon,
+  modified: FilePenIcon,
+  renamed: FileInputIcon,
+};
 
-export function CommitFilePath({
-  className,
+const fileStatusLabels = {
+  added: "Added",
+  deleted: "Deleted",
+  modified: "Edited",
+  renamed: "Renamed",
+};
+
+export type CommitFileStatusProps = ComponentProps<typeof TraceIcon> & {
+  status: "added" | "modified" | "deleted" | "renamed";
+};
+
+export function CommitFileStatus({
+  status,
   children,
   ...props
-}: CommitFilePathProps) {
+}: CommitFileStatusProps) {
+  const Icon = fileStatusIcons[status];
+
   return (
-    <span className={cn("truncate font-mono text-xs", className)} {...props}>
-      {children}
-    </span>
+    <>
+      <TraceIcon {...props}>{children ?? <Icon />}</TraceIcon>
+      <span className="sr-only">{fileStatusLabels[status]}</span>
+    </>
   );
 }
 
-export type CommitFileChangesProps = HTMLAttributes<HTMLDivElement>;
+export type CommitFileIconProps = ComponentProps<typeof FileIcon>;
+
+export function CommitFileIcon(_props: CommitFileIconProps) {
+  return null;
+}
+
+export type CommitFilePathProps = ComponentProps<typeof TraceTitle>;
+
+export function CommitFilePath(props: CommitFilePathProps) {
+  return <TraceTitle {...props} />;
+}
+
+export type CommitFileChangesProps = ComponentProps<typeof TraceDescription>;
 
 export function CommitFileChanges({
   className,
-  children,
   ...props
 }: CommitFileChangesProps) {
   return (
-    <div
-      className={cn(
-        "flex shrink-0 items-center gap-1 font-mono text-xs",
-        className,
-      )}
+    <TraceDescription
+      className={cn("flex items-center gap-1 font-mono", className)}
       {...props}
-    >
-      {children}
-    </div>
+    />
   );
 }
 
-export type CommitFileAdditionsProps = HTMLAttributes<HTMLSpanElement> & {
+export type CommitFileAdditionsProps = ComponentProps<"span"> & {
   count: number;
 };
 
 export function CommitFileAdditions({
   count,
-  className,
   children,
   ...props
 }: CommitFileAdditionsProps) {
@@ -448,28 +398,15 @@ export function CommitFileAdditions({
     return null;
   }
 
-  return (
-    <span
-      className={cn("text-green-600 dark:text-green-400", className)}
-      {...props}
-    >
-      {children ?? (
-        <>
-          <PlusIcon className="inline-block size-3" />
-          {count}
-        </>
-      )}
-    </span>
-  );
+  return <span {...props}>{children ?? `+${count}`}</span>;
 }
 
-export type CommitFileDeletionsProps = HTMLAttributes<HTMLSpanElement> & {
+export type CommitFileDeletionsProps = ComponentProps<"span"> & {
   count: number;
 };
 
 export function CommitFileDeletions({
   count,
-  className,
   children,
   ...props
 }: CommitFileDeletionsProps) {
@@ -477,17 +414,5 @@ export function CommitFileDeletions({
     return null;
   }
 
-  return (
-    <span
-      className={cn("text-red-600 dark:text-red-400", className)}
-      {...props}
-    >
-      {children ?? (
-        <>
-          <MinusIcon className="inline-block size-3" />
-          {count}
-        </>
-      )}
-    </span>
-  );
+  return <span {...props}>{children ?? `−${count}`}</span>;
 }

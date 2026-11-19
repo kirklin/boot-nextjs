@@ -1,70 +1,96 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { BookIcon, ChevronDownIcon } from "lucide-react";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { ArrowUpRightIcon, GlobeIcon } from "lucide-react";
+import { useCallback } from "react";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
 
-export type SourcesProps = ComponentProps<"div">;
+export type SourcesProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
 
-export function Sources({ className, ...props }: SourcesProps) {
+export function Sources({
+  className,
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  ...props
+}: SourcesProps) {
+  const [isOpen, setIsOpen] = useControllableState({
+    prop: open,
+    defaultProp: defaultOpen,
+  });
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [setIsOpen, onOpenChange],
+  );
+
   return (
-    <Collapsible
-      className={cn("not-prose mb-4 text-primary text-xs", className)}
-      {...props}
-    />
+    <Trace className={cn("not-prose", className)}>
+      <TraceCollapsible
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+        {...props}
+      />
+    </Trace>
   );
 }
 
-export type SourcesTriggerProps = ComponentProps<typeof CollapsibleTrigger> & {
+export type SourcesTriggerProps = ComponentProps<
+  typeof TraceCollapsibleTrigger
+> & {
   count: number;
 };
 
 export function SourcesTrigger({
-  className,
   count,
   children,
   ...props
 }: SourcesTriggerProps) {
   return (
-    <CollapsibleTrigger
-      className={cn("flex items-center gap-2", className)}
-      {...props}
-    >
+    <TraceCollapsibleTrigger {...props}>
       {children ?? (
-        <>
-          <p className="font-medium">
-            Used
-            {count}
-            {" "}
-            sources
-          </p>
-          <ChevronDownIcon className="h-4 w-4" />
-        </>
+        <TraceLine>
+          <TraceIcon>
+            <GlobeIcon />
+          </TraceIcon>
+          <TraceTitle>
+            {`Used ${count} ${count === 1 ? "source" : "sources"}`}
+          </TraceTitle>
+        </TraceLine>
       )}
-    </CollapsibleTrigger>
+    </TraceCollapsibleTrigger>
   );
 }
 
-export type SourcesContentProps = ComponentProps<typeof CollapsibleContent>;
+export type SourcesContentProps = ComponentProps<
+  typeof TraceCollapsibleContent
+>;
 
-export function SourcesContent({
-  className,
-  ...props
-}: SourcesContentProps) {
+export function SourcesContent({ children, ...props }: SourcesContentProps) {
   return (
-    <CollapsibleContent
-      className={cn(
-        "mt-3 flex w-fit flex-col gap-2",
-        "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
-        className,
-      )}
-      {...props}
-    />
+    <TraceCollapsibleContent {...props}>
+      <Trace>{children}</Trace>
+    </TraceCollapsibleContent>
   );
 }
 
@@ -72,18 +98,20 @@ export type SourceProps = ComponentProps<"a">;
 
 export function Source({ href, title, children, ...props }: SourceProps) {
   return (
-    <a
-      className="flex items-center gap-2"
-      href={href}
-      rel="noreferrer"
-      target="_blank"
-      {...props}
-    >
+    <a href={href} rel="noreferrer" target="_blank" {...props}>
       {children ?? (
-        <>
-          <BookIcon className="h-4 w-4" />
-          <span className="block font-medium">{title}</span>
-        </>
+        <TraceLine>
+          <TraceIcon>
+            <GlobeIcon />
+          </TraceIcon>
+          <TraceTitle>
+            {title}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </TraceTitle>
+          <TraceIcon>
+            <ArrowUpRightIcon />
+          </TraceIcon>
+        </TraceLine>
       )}
     </a>
   );

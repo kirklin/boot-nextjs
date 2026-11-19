@@ -15,7 +15,8 @@ import type {
   RefObject,
 } from "react";
 import {
-  CornerDownLeftIcon,
+  ArrowUpIcon,
+  FileTextIcon,
   ImageIcon,
   Monitor,
   PlusIcon,
@@ -23,6 +24,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { nanoid } from "nanoid";
+import NextImage from "next/image";
 import {
   Children,
   createContext,
@@ -33,6 +35,14 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  Attachment,
+  AttachmentAction,
+  AttachmentActions,
+  AttachmentContent,
+  AttachmentMedia,
+  AttachmentTitle,
+} from "~/components/ui/attachment";
 import {
   Command,
   CommandEmpty,
@@ -1064,7 +1074,7 @@ export function PromptInputTextarea({
 
   return (
     <InputGroupTextarea
-      className={cn("field-sizing-content max-h-48 min-h-16", className)}
+      className={cn("max-h-48 p-3", className)}
       name="message"
       onCompositionEnd={handleCompositionEnd}
       onCompositionStart={handleCompositionStart}
@@ -1084,14 +1094,54 @@ export type PromptInputHeaderProps = Omit<
 
 export function PromptInputHeader({
   className,
+  children,
   ...props
 }: PromptInputHeaderProps) {
+  const attachments = usePromptInputAttachments();
+
+  if (attachments.files.length === 0 && children == null) {
+    return null;
+  }
+
   return (
     <InputGroupAddon
-      align="block-end"
-      className={cn("order-first flex-wrap gap-1", className)}
+      align="block-start"
+      className={cn("flex-wrap", className)}
       {...props}
-    />
+    >
+      {attachments.files.map((file) => {
+        const name = file.filename || "Attachment";
+
+        return (
+          <Attachment key={file.id} size="sm">
+            {file.mediaType.startsWith("image/")
+              ? (
+                  <AttachmentMedia variant="image">
+                    <NextImage alt="" height={32} src={file.url} unoptimized width={32} />
+                  </AttachmentMedia>
+                )
+              : (
+                  <AttachmentMedia>
+                    <FileTextIcon />
+                  </AttachmentMedia>
+                )}
+            <AttachmentContent>
+              <AttachmentTitle>{name}</AttachmentTitle>
+            </AttachmentContent>
+            <AttachmentActions>
+              <AttachmentAction
+                aria-label={`Remove ${name}`}
+                onClick={() => attachments.remove(file.id)}
+                type="button"
+              >
+                <XIcon />
+              </AttachmentAction>
+            </AttachmentActions>
+          </Attachment>
+        );
+      })}
+      {children}
+    </InputGroupAddon>
   );
 }
 
@@ -1196,7 +1246,13 @@ export function PromptInputActionMenuTrigger({
 }: PromptInputActionMenuTriggerProps) {
   return (
     <DropdownMenuTrigger asChild>
-      <PromptInputButton className={className} {...props}>
+      <PromptInputButton
+        aria-label="Attach files"
+        className={cn("rounded-full", className)}
+        size="icon-sm"
+        variant="outline"
+        {...props}
+      >
         {children ?? <PlusIcon className="size-4" />}
       </PromptInputButton>
     </DropdownMenuTrigger>
@@ -1243,7 +1299,7 @@ export function PromptInputSubmit({
 }: PromptInputSubmitProps) {
   const isGenerating = status === "submitted" || status === "streaming";
 
-  let Icon = <CornerDownLeftIcon className="size-4" />;
+  let Icon = <ArrowUpIcon className="size-4" />;
 
   if (status === "submitted") {
     Icon = <Spinner />;
@@ -1267,8 +1323,8 @@ export function PromptInputSubmit({
 
   return (
     <InputGroupButton
-      aria-label={isGenerating ? "Stop" : "Submit"}
-      className={cn(className)}
+      aria-label={isGenerating ? "Stop" : "Send"}
+      className={cn("rounded-full", className)}
       onClick={handleClick}
       size={size}
       type={isGenerating && onStop ? "button" : "submit"}

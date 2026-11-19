@@ -10,7 +10,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
   Carousel,
   CarouselContent,
@@ -22,6 +22,12 @@ import {
   HoverCardTrigger,
 } from "~/components/ui/hover-card";
 import { cn } from "~/lib/utils/index";
+
+const WWW_PREFIX_REGEX = /^www\./;
+
+function getHostname(url: string) {
+  return new URL(url).hostname.replace(WWW_PREFIX_REGEX, "");
+}
 
 export type InlineCitationProps = ComponentProps<"span">;
 
@@ -54,12 +60,23 @@ export function InlineCitationText({
 export type InlineCitationCardProps = ComponentProps<typeof HoverCard>;
 
 export function InlineCitationCard(props: InlineCitationCardProps) {
-  return <HoverCard closeDelay={0} openDelay={0} {...props} />;
+  return <HoverCard closeDelay={100} openDelay={10} {...props} />;
 }
 
-export type InlineCitationCardTriggerProps = ComponentProps<typeof Badge> & {
+export type InlineCitationCardTriggerProps = ComponentProps<typeof Button> & {
   sources: string[];
 };
+
+function getSourcesLabel(sources: string[]) {
+  if (!sources[0]) {
+    return "unknown";
+  }
+
+  const hostname = getHostname(sources[0]);
+  return sources.length > 1
+    ? `${hostname} +${sources.length - 1}`
+    : hostname;
+}
 
 export function InlineCitationCardTrigger({
   sources,
@@ -68,28 +85,21 @@ export function InlineCitationCardTrigger({
 }: InlineCitationCardTriggerProps) {
   return (
     <HoverCardTrigger asChild>
-      <Badge
-        className={cn("ml-1 rounded-full", className)}
+      <Button
+        className={cn("ml-1", className)}
+        size="xs"
         variant="secondary"
         {...props}
       >
-        {sources[0]
-          ? (
-              <>
-                {new URL(sources[0]).hostname}
-                {" "}
-                {sources.length > 1 && `+${sources.length - 1}`}
-              </>
-            )
-          : (
-              "unknown"
-            )}
-      </Badge>
+        {getSourcesLabel(sources)}
+      </Button>
     </HoverCardTrigger>
   );
 }
 
-export type InlineCitationCardBodyProps = ComponentProps<"div">;
+export type InlineCitationCardBodyProps = ComponentProps<
+  typeof HoverCardContent
+>;
 
 export function InlineCitationCardBody({
   className,
@@ -274,17 +284,19 @@ export function InlineCitationSource({
   ...props
 }: InlineCitationSourceProps) {
   return (
-    <div className={cn("space-y-1", className)} {...props}>
-      {title && (
-        <h4 className="truncate font-medium text-sm leading-tight">{title}</h4>
-      )}
+    <div className={cn("flex flex-col gap-1", className)} {...props}>
+      {title && <div className="font-medium">{title}</div>}
+      {description && <p className="text-muted-foreground">{description}</p>}
       {url && (
-        <p className="truncate break-all text-muted-foreground text-xs">{url}</p>
-      )}
-      {description && (
-        <p className="line-clamp-3 text-muted-foreground text-sm leading-relaxed">
-          {description}
-        </p>
+        <a
+          className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+          href={url}
+          rel="noreferrer"
+          target="_blank"
+        >
+          {getHostname(url)}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
       )}
       {children}
     </div>

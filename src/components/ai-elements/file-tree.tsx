@@ -1,19 +1,22 @@
 "use client";
 
-import type { HTMLAttributes, ReactNode } from "react";
+import type {
+  ComponentProps,
+  HTMLAttributes,
+  MouseEvent,
+  ReactNode,
+} from "react";
+import { ChevronRightIcon, FileIcon, FolderIcon } from "lucide-react";
 import {
-  ChevronRightIcon,
-  FileIcon,
-  FolderIcon,
-  FolderOpenIcon,
-} from "lucide-react";
-import {
+  Children,
   createContext,
+  isValidElement,
   use,
   useCallback,
   useMemo,
   useState,
 } from "react";
+import { Button } from "~/components/ui/button";
 import {
   Collapsible,
   CollapsibleContent,
@@ -28,15 +31,15 @@ interface FileTreeContextType {
   onSelect?: (path: string) => void;
 }
 
-// Default noop for context default value
-// oxlint-disable-next-line eslint(no-empty-function)
-function noop() {}
+const FileTreeContext = createContext<FileTreeContextType | null>(null);
 
-const FileTreeContext = createContext<FileTreeContextType>({
-  // oxlint-disable-next-line eslint-plugin-unicorn(no-new-builtin)
-  expandedPaths: new Set(),
-  togglePath: noop,
-});
+function useFileTree() {
+  const context = use(FileTreeContext);
+  if (!context) {
+    throw new Error("FileTree components must be used within FileTree");
+  }
+  return context;
+}
 
 export type FileTreeProps = Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> & {
   expanded?: Set<string>;
@@ -85,10 +88,9 @@ export function FileTree({
           "rounded-lg border bg-background font-mono text-sm",
           className,
         )}
-        role="tree"
         {...props}
       >
-        <div className="p-2">{children}</div>
+        <div className="flex flex-col p-2">{children}</div>
       </div>
     </FileTreeContext>
   );
@@ -122,19 +124,10 @@ export function FileTreeName({
   );
 }
 
-interface FileTreeFolderContextType {
-  path: string;
-  name: string;
-  isExpanded: boolean;
-}
-
-const FileTreeFolderContext = createContext<FileTreeFolderContextType>({
-  isExpanded: false,
-  name: "",
-  path: "",
-});
-
-export type FileTreeFolderProps = HTMLAttributes<HTMLDivElement> & {
+export type FileTreeFolderProps = Omit<
+  ComponentProps<typeof Collapsible>,
+  "asChild" | "defaultOpen" | "onOpenChange" | "open"
+> & {
   path: string;
   name: string;
 };
@@ -142,13 +135,10 @@ export type FileTreeFolderProps = HTMLAttributes<HTMLDivElement> & {
 export function FileTreeFolder({
   path,
   name,
-  className,
   children,
   ...props
 }: FileTreeFolderProps) {
-  const { expandedPaths, togglePath, selectedPath, onSelect }
-    = use(FileTreeContext);
-  const isExpanded = expandedPaths.has(path);
+  const { expandedPaths, togglePath, selectedPath, onSelect } = useFileTree();
   const isSelected = selectedPath === path;
 
   const handleOpenChange = useCallback(() => {
@@ -159,81 +149,48 @@ export function FileTreeFolder({
     onSelect?.(path);
   }, [onSelect, path]);
 
-  const folderContextValue = useMemo(
-    () => ({ isExpanded, name, path }),
-    [isExpanded, name, path],
-  );
-
   return (
-    <FileTreeFolderContext value={folderContextValue}>
-      <Collapsible onOpenChange={handleOpenChange} open={isExpanded}>
-        <div
-          className={cn("", className)}
-          role="treeitem"
-          aria-selected={isSelected}
-          tabIndex={0}
-          {...props}
+    <Collapsible
+      onOpenChange={handleOpenChange}
+      open={expandedPaths.has(path)}
+      {...props}
+    >
+      <CollapsibleTrigger asChild>
+        <Button
+          aria-current={isSelected ? "true" : undefined}
+          className={cn(
+            "w-full justify-start font-normal",
+            isSelected
+              ? "bg-accent text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground"
+              : "aria-expanded:bg-transparent aria-expanded:hover:bg-muted dark:aria-expanded:hover:bg-muted/50",
+          )}
+          onClick={handleSelect}
+          size="sm"
+          variant="ghost"
         >
-          <div
-            className={cn(
-              "flex w-full items-center gap-1 rounded px-2 py-1 text-left transition-colors hover:bg-muted/50",
-              isSelected && "bg-muted",
-            )}
-          >
-            <CollapsibleTrigger asChild>
-              <button
-                className="flex shrink-0 cursor-pointer items-center border-none bg-transparent p-0"
-                type="button"
-              >
-                <ChevronRightIcon
-                  className={cn(
-                    "size-4 shrink-0 text-muted-foreground transition-transform",
-                    isExpanded && "rotate-90",
-                  )}
-                />
-              </button>
-            </CollapsibleTrigger>
-            <button
-              className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-left"
-              onClick={handleSelect}
-              type="button"
-            >
-              <FileTreeIcon>
-                {isExpanded
-                  ? (
-                      <FolderOpenIcon className="size-4 text-blue-500" />
-                    )
-                  : (
-                      <FolderIcon className="size-4 text-blue-500" />
-                    )}
-              </FileTreeIcon>
-              <FileTreeName>{name}</FileTreeName>
-            </button>
-          </div>
-          <CollapsibleContent>
-            <div className="ml-4 border-l pl-2">{children}</div>
-          </CollapsibleContent>
-        </div>
-      </Collapsible>
-    </FileTreeFolderContext>
+          <ChevronRightIcon className="transition-transform group-aria-expanded/button:rotate-90" />
+          <FileTreeIcon>
+            <FolderIcon />
+          </FileTreeIcon>
+          <FileTreeName>{name}</FileTreeName>
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="ml-4 flex flex-col">{children}</div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
-interface FileTreeFileContextType {
-  path: string;
-  name: string;
-}
-
-const FileTreeFileContext = createContext<FileTreeFileContextType>({
-  name: "",
-  path: "",
-});
-
-export type FileTreeFileProps = HTMLAttributes<HTMLDivElement> & {
+export type FileTreeFileProps = ComponentProps<typeof Button> & {
   path: string;
   name: string;
   icon?: ReactNode;
 };
+
+function isFileTreeActions(child: ReactNode) {
+  return isValidElement(child) && child.type === FileTreeActions;
+}
 
 export function FileTreeFile({
   path,
@@ -241,59 +198,63 @@ export function FileTreeFile({
   icon,
   className,
   children,
+  onClick,
   ...props
 }: FileTreeFileProps) {
-  const { selectedPath, onSelect } = use(FileTreeContext);
+  const { selectedPath, onSelect } = useFileTree();
   const isSelected = selectedPath === path;
+  // A button cannot sit inside the file button, so actions render next to it.
+  // eslint-disable-next-line react/no-children-to-array
+  const items = Children.toArray(children);
+  const actions = items.filter(isFileTreeActions);
+  const content = items.filter(child => !isFileTreeActions(child));
 
-  const handleClick = useCallback(() => {
-    onSelect?.(path);
-  }, [onSelect, path]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") {
-        onSelect?.(path);
-      }
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      onClick?.(event);
+      onSelect?.(path);
     },
-    [onSelect, path],
+    [onClick, onSelect, path],
   );
 
-  const fileContextValue = useMemo(() => ({ name, path }), [name, path]);
+  const button = (
+    <Button
+      aria-current={isSelected ? "true" : undefined}
+      className={cn(
+        "w-full justify-start font-normal",
+        actions.length > 0 && "min-w-0 shrink",
+        isSelected && "bg-accent text-accent-foreground",
+        className,
+      )}
+      onClick={handleClick}
+      size="sm"
+      variant="ghost"
+      {...props}
+    >
+      {content.length > 0
+        ? content
+        : (
+            <>
+              <FileTreeIcon>{icon ?? <FileIcon />}</FileTreeIcon>
+              <FileTreeName>{name}</FileTreeName>
+            </>
+          )}
+    </Button>
+  );
+
+  if (actions.length === 0) {
+    return button;
+  }
 
   return (
-    <FileTreeFileContext value={fileContextValue}>
-      <div
-        className={cn(
-          "flex cursor-pointer items-center gap-1 rounded px-2 py-1 transition-colors hover:bg-muted/50",
-          isSelected && "bg-muted",
-          className,
-        )}
-        onClick={handleClick}
-        onKeyDown={handleKeyDown}
-        role="treeitem"
-        aria-selected={isSelected}
-        tabIndex={0}
-        {...props}
-      >
-        {children ?? (
-          <>
-            {/* Spacer for alignment */}
-            <span className="size-4 shrink-0" />
-            <FileTreeIcon>
-              {icon ?? <FileIcon className="size-4 text-muted-foreground" />}
-            </FileTreeIcon>
-            <FileTreeName>{name}</FileTreeName>
-          </>
-        )}
-      </div>
-    </FileTreeFileContext>
+    <div className="flex items-center gap-1">
+      {button}
+      {actions}
+    </div>
   );
 }
 
 export type FileTreeActionsProps = HTMLAttributes<HTMLDivElement>;
-
-const stopPropagation = (e: React.SyntheticEvent) => e.stopPropagation();
 
 export function FileTreeActions({
   className,
@@ -301,11 +262,8 @@ export function FileTreeActions({
   ...props
 }: FileTreeActionsProps) {
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       className={cn("ml-auto flex items-center gap-1", className)}
-      onClick={stopPropagation}
-      onKeyDown={stopPropagation}
       role="group"
       {...props}
     >

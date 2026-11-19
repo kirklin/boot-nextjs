@@ -2,60 +2,100 @@
 
 import type { Tool } from "ai";
 import type { ComponentProps } from "react";
-import { BotIcon } from "lucide-react";
-import { memo } from "react";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "~/components/ui/accordion";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { BotIcon, WrenchIcon } from "lucide-react";
+import { memo, useCallback } from "react";
 import { Badge } from "~/components/ui/badge";
+import {
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "~/components/ui/code-block";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
 
-import { CodeBlock } from "./code-block";
+export type AgentProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
 
-export type AgentProps = ComponentProps<"div">;
+export const Agent = memo(
+  ({
+    className,
+    open,
+    defaultOpen = true,
+    onOpenChange,
+    ...props
+  }: AgentProps) => {
+    const [isOpen, setIsOpen] = useControllableState({
+      prop: open,
+      defaultProp: defaultOpen,
+    });
 
-export const Agent = memo(({ className, ...props }: AgentProps) => (
-  <div
-    className={cn("not-prose w-full rounded-md border", className)}
-    {...props}
-  />
-));
+    const handleOpenChange = useCallback(
+      (nextOpen: boolean) => {
+        setIsOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      },
+      [setIsOpen, onOpenChange],
+    );
 
-export type AgentHeaderProps = ComponentProps<"div"> & {
+    return (
+      <Trace className={cn("not-prose", className)}>
+        <TraceCollapsible
+          open={isOpen}
+          onOpenChange={handleOpenChange}
+          {...props}
+        />
+      </Trace>
+    );
+  },
+);
+
+export type AgentHeaderProps = ComponentProps<
+  typeof TraceCollapsibleTrigger
+> & {
   name: string;
   model?: string;
 };
 
 export const AgentHeader = memo(
-  ({ className, name, model, ...props }: AgentHeaderProps) => (
-    <div
-      className={cn(
-        "flex w-full items-center justify-between gap-4 p-3",
-        className,
+  ({ name, model, children, ...props }: AgentHeaderProps) => (
+    <TraceCollapsibleTrigger {...props}>
+      {children ?? (
+        <TraceLine>
+          <TraceIcon>
+            <BotIcon />
+          </TraceIcon>
+          <TraceTitle>{`Ran ${name}`}</TraceTitle>
+          {model && <Badge variant="secondary">{model}</Badge>}
+        </TraceLine>
       )}
-      {...props}
-    >
-      <div className="flex items-center gap-2">
-        <BotIcon className="size-4 text-muted-foreground" />
-        <span className="font-medium text-sm">{name}</span>
-        {model && (
-          <Badge className="font-mono text-xs" variant="secondary">
-            {model}
-          </Badge>
-        )}
-      </div>
-    </div>
+    </TraceCollapsibleTrigger>
   ),
 );
 
-export type AgentContentProps = ComponentProps<"div">;
+export type AgentContentProps = ComponentProps<typeof TraceCollapsibleContent>;
 
 export const AgentContent = memo(
   ({ className, ...props }: AgentContentProps) => (
-    <div className={cn("space-y-4 p-4 pt-0", className)} {...props} />
+    <TraceCollapsibleContent
+      className={cn("flex flex-col gap-3", className)}
+      {...props}
+    />
   ),
 );
 
@@ -76,63 +116,43 @@ export const AgentInstructions = memo(
   ),
 );
 
-export type AgentToolsProps = ComponentProps<typeof Accordion>;
+export type AgentToolsProps = ComponentProps<typeof Trace>;
 
-export const AgentTools = memo(({ className, ...props }: AgentToolsProps) => (
-  <div className={cn("space-y-2", className)}>
-    <span className="font-medium text-muted-foreground text-sm">Tools</span>
-    <Accordion className="rounded-md border" {...props} />
-  </div>
+export const AgentTools = memo((props: AgentToolsProps) => (
+  <Trace {...props} />
 ));
 
-export type AgentToolProps = ComponentProps<typeof AccordionItem> & {
+export type AgentToolProps = ComponentProps<typeof TraceLine> & {
   tool: Tool;
 };
 
-export const AgentTool = memo(
-  ({ className, tool, value, ...props }: AgentToolProps) => {
-    const schema
-      = "jsonSchema" in tool && tool.jsonSchema
-        ? tool.jsonSchema
-        : tool.inputSchema;
+export const AgentTool = memo(({ tool, ...props }: AgentToolProps) => (
+  <TraceLine {...props}>
+    <TraceIcon>
+      <WrenchIcon />
+    </TraceIcon>
+    <TraceTitle>
+      {typeof tool.description === "string"
+        ? tool.description
+        : "No description"}
+    </TraceTitle>
+  </TraceLine>
+));
 
-    return (
-      <AccordionItem
-        className={cn("border-b last:border-b-0", className)}
-        value={value}
-        {...props}
-      >
-        <AccordionTrigger className="px-3 py-2 text-sm hover:no-underline">
-          {typeof tool.description === "string"
-            ? tool.description
-            : "No description"}
-        </AccordionTrigger>
-        <AccordionContent className="px-3 pb-3">
-          <div className="rounded-md bg-muted/50">
-            <CodeBlock code={JSON.stringify(schema, null, 2)} language="json" />
-          </div>
-        </AccordionContent>
-      </AccordionItem>
-    );
-  },
-);
-
-export type AgentOutputProps = ComponentProps<"div"> & {
+export type AgentOutputProps = ComponentProps<typeof CodeBlock> & {
   schema: string;
 };
 
-export const AgentOutput = memo(
-  ({ className, schema, ...props }: AgentOutputProps) => (
-    <div className={cn("space-y-2", className)} {...props}>
-      <span className="font-medium text-muted-foreground text-sm">
-        Output Schema
-      </span>
-      <div className="rounded-md bg-muted/50">
-        <CodeBlock code={schema} language="typescript" />
-      </div>
-    </div>
-  ),
-);
+export const AgentOutput = memo(({ schema, ...props }: AgentOutputProps) => (
+  <CodeBlock size="sm" {...props}>
+    <CodeBlockHeader>
+      <CodeBlockTitle>Output Schema</CodeBlockTitle>
+    </CodeBlockHeader>
+    <CodeBlockContent wrap className="max-h-64">
+      {schema}
+    </CodeBlockContent>
+  </CodeBlock>
+));
 
 Agent.displayName = "Agent";
 AgentHeader.displayName = "AgentHeader";

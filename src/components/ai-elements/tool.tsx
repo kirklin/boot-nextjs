@@ -2,41 +2,80 @@
 
 import type { DynamicToolUIPart, ToolUIPart } from "ai";
 import type { ComponentProps, ReactNode } from "react";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
 import {
   CheckCircleIcon,
-  ChevronDownIcon,
   CircleIcon,
   ClockIcon,
   WrenchIcon,
   XCircleIcon,
 } from "lucide-react";
-import { isValidElement } from "react";
+import { isValidElement, useCallback } from "react";
 import { Badge } from "~/components/ui/badge";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "~/components/ui/code-block";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
 
-import { CodeBlock } from "./code-block";
+export type ToolProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
 
-export type ToolProps = ComponentProps<typeof Collapsible>;
+export function Tool({
+  className,
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  ...props
+}: ToolProps) {
+  const [isOpen, setIsOpen] = useControllableState({
+    prop: open,
+    defaultProp: defaultOpen,
+  });
 
-export function Tool({ className, ...props }: ToolProps) {
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [setIsOpen, onOpenChange],
+  );
+
   return (
-    <Collapsible
-      className={cn("group not-prose mb-4 w-full rounded-md border", className)}
-      {...props}
-    />
+    <Trace className={cn("not-prose", className)}>
+      <TraceCollapsible
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+        {...props}
+      />
+    </Trace>
   );
 }
 
 export type ToolPart = ToolUIPart | DynamicToolUIPart;
 
-export type ToolHeaderProps = {
+export type ToolHeaderProps = Omit<
+  ComponentProps<typeof TraceCollapsibleTrigger>,
+  "type"
+> & {
   title?: string;
-  className?: string;
 } & (
   | { type: ToolUIPart["type"]; state: ToolUIPart["state"]; toolName?: never }
   | {
@@ -76,107 +115,105 @@ export function getStatusBadge(status: ToolPart["state"]) {
   );
 }
 
+const toolLines: Record<
+  ToolPart["state"],
+  { label: string; status?: ComponentProps<typeof TraceLine>["status"] }
+> = {
+  "approval-requested": {
+    label: "Waiting for approval to run",
+    status: "pending",
+  },
+  "approval-responded": { label: "Running", status: "running" },
+  "input-available": { label: "Running", status: "running" },
+  "input-streaming": { label: "Running", status: "running" },
+  "output-available": { label: "Ran" },
+  "output-denied": { label: "Denied" },
+  "output-error": { label: "Failed to run", status: "error" },
+};
+
 export function ToolHeader({
-  className,
   title,
   type,
   state,
   toolName,
+  children,
   ...props
 }: ToolHeaderProps) {
   const derivedName
     = type === "dynamic-tool" ? toolName : type.split("-").slice(1).join("-");
+  const { label, status } = toolLines[state];
 
   return (
-    <CollapsibleTrigger
-      className={cn(
-        "flex w-full items-center justify-between gap-4 p-3",
-        className,
+    <TraceCollapsibleTrigger {...props}>
+      {children ?? (
+        <TraceLine status={status}>
+          <TraceIcon>
+            <WrenchIcon />
+          </TraceIcon>
+          <TraceTitle>{`${label} ${title ?? derivedName}`}</TraceTitle>
+        </TraceLine>
       )}
-      {...props}
-    >
-      <div className="flex items-center gap-2">
-        <WrenchIcon className="size-4 text-muted-foreground" />
-        <span className="font-medium text-sm">{title ?? derivedName}</span>
-        {getStatusBadge(state)}
-      </div>
-      <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-    </CollapsibleTrigger>
+    </TraceCollapsibleTrigger>
   );
 }
 
-export type ToolContentProps = ComponentProps<typeof CollapsibleContent>;
+export type ToolContentProps = ComponentProps<typeof TraceCollapsibleContent>;
 
 export function ToolContent({ className, ...props }: ToolContentProps) {
   return (
-    <CollapsibleContent
-      className={cn(
-        "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 space-y-4 p-4 text-popover-foreground outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
-        className,
-      )}
+    <TraceCollapsibleContent
+      className={cn("flex flex-col gap-3", className)}
       {...props}
     />
   );
 }
 
-export type ToolInputProps = ComponentProps<"div"> & {
+export type ToolInputProps = ComponentProps<typeof CodeBlock> & {
   input: ToolPart["input"];
 };
 
-export function ToolInput({ className, input, ...props }: ToolInputProps) {
+export function ToolInput({ input, ...props }: ToolInputProps) {
   return (
-    <div className={cn("space-y-2 overflow-hidden", className)} {...props}>
-      <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-        Parameters
-      </h4>
-      <div className="rounded-md bg-muted/50">
-        <CodeBlock code={JSON.stringify(input, null, 2)} language="json" />
-      </div>
-    </div>
+    <CodeBlock size="sm" {...props}>
+      <CodeBlockHeader>
+        <CodeBlockTitle>Parameters</CodeBlockTitle>
+      </CodeBlockHeader>
+      <CodeBlockContent wrap className="max-h-64">
+        {JSON.stringify(input, null, 2)}
+      </CodeBlockContent>
+    </CodeBlock>
   );
 }
 
-export type ToolOutputProps = ComponentProps<"div"> & {
+export type ToolOutputProps = ComponentProps<typeof CodeBlock> & {
   output: ToolPart["output"];
   errorText: ToolPart["errorText"];
 };
 
-export function ToolOutput({
-  className,
-  output,
-  errorText,
-  ...props
-}: ToolOutputProps) {
+function formatOutput(output: ToolPart["output"]): ReactNode {
+  if (typeof output === "string" || isValidElement(output)) {
+    return output;
+  }
+  return JSON.stringify(output, null, 2);
+}
+
+export function ToolOutput({ output, errorText, ...props }: ToolOutputProps) {
   if (!(output || errorText)) {
     return null;
   }
 
-  let Output = <div>{output as ReactNode}</div>;
-
-  if (typeof output === "object" && !isValidElement(output)) {
-    Output = (
-      <CodeBlock code={JSON.stringify(output, null, 2)} language="json" />
-    );
-  } else if (typeof output === "string") {
-    Output = <CodeBlock code={output} language="json" />;
-  }
-
   return (
-    <div className={cn("space-y-2", className)} {...props}>
-      <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-        {errorText ? "Error" : "Result"}
-      </h4>
-      <div
-        className={cn(
-          "overflow-x-auto rounded-md text-xs [&_table]:w-full",
-          errorText
-            ? "bg-destructive/10 text-destructive"
-            : "bg-muted/50 text-foreground",
-        )}
-      >
-        {errorText && <div>{errorText}</div>}
-        {Output}
-      </div>
-    </div>
+    <CodeBlock
+      size="sm"
+      variant={errorText ? "destructive" : "default"}
+      {...props}
+    >
+      <CodeBlockHeader>
+        <CodeBlockTitle>{errorText ? "Error" : "Result"}</CodeBlockTitle>
+      </CodeBlockHeader>
+      <CodeBlockContent wrap className="max-h-64">
+        {errorText || formatOutput(output)}
+      </CodeBlockContent>
+    </CodeBlock>
   );
 }

@@ -1,15 +1,12 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { CheckIcon, CircleXIcon, CopyIcon } from "lucide-react";
 import {
-  AlertTriangleIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  CopyIcon,
-} from "lucide-react";
-import {
+  Children,
   createContext,
+  isValidElement,
   memo,
   use,
   useCallback,
@@ -20,10 +17,14 @@ import {
 } from "react";
 import { Button } from "~/components/ui/button";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
 
 // Regex patterns for parsing stack traces
@@ -54,8 +55,6 @@ interface ParsedStackTrace {
 interface StackTraceContextValue {
   trace: ParsedStackTrace;
   raw: string;
-  isOpen: boolean;
-  setIsOpen: (open: boolean) => void;
   onFilePathClick?: (filePath: string, line?: number, column?: number) => void;
 }
 
@@ -157,7 +156,10 @@ function parseStackTrace(trace: string): ParsedStackTrace {
   };
 }
 
-export type StackTraceProps = ComponentProps<"div"> & {
+export type StackTraceProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
   trace: string;
   open?: boolean;
   defaultOpen?: boolean;
@@ -177,132 +179,53 @@ export const StackTrace = memo(
     ...props
   }: StackTraceProps) => {
     const [isOpen, setIsOpen] = useControllableState({
-      defaultProp: defaultOpen,
-      onChange: onOpenChange,
       prop: open,
+      defaultProp: defaultOpen,
     });
+
+    const handleOpenChange = useCallback(
+      (nextOpen: boolean) => {
+        setIsOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      },
+      [setIsOpen, onOpenChange],
+    );
 
     const parsedTrace = useMemo(() => parseStackTrace(trace), [trace]);
 
     const contextValue = useMemo(
       () => ({
-        isOpen,
         onFilePathClick,
         raw: trace,
-        setIsOpen,
         trace: parsedTrace,
       }),
-      [parsedTrace, trace, isOpen, setIsOpen, onFilePathClick],
+      [parsedTrace, trace, onFilePathClick],
     );
 
     return (
       <StackTraceContext value={contextValue}>
-        <div
-          className={cn(
-            "not-prose w-full overflow-hidden rounded-lg border bg-background font-mono text-sm",
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </div>
-      </StackTraceContext>
-    );
-  },
-);
-
-export type StackTraceHeaderProps = ComponentProps<typeof CollapsibleTrigger>;
-
-export const StackTraceHeader = memo(
-  ({ className, children, ...props }: StackTraceHeaderProps) => {
-    const { isOpen, setIsOpen } = useStackTrace();
-
-    return (
-      <Collapsible onOpenChange={setIsOpen} open={isOpen}>
-        <CollapsibleTrigger asChild {...props}>
-          <div
-            className={cn(
-              "flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50",
-              className,
-            )}
+        <Trace className={cn("not-prose", className)}>
+          <TraceCollapsible
+            open={isOpen}
+            onOpenChange={handleOpenChange}
+            {...props}
           >
             {children}
-          </div>
-        </CollapsibleTrigger>
-      </Collapsible>
-    );
-  },
-);
-
-export type StackTraceErrorProps = ComponentProps<"div">;
-
-export const StackTraceError = memo(
-  ({ className, children, ...props }: StackTraceErrorProps) => (
-    <div
-      className={cn(
-        "flex flex-1 items-center gap-2 overflow-hidden",
-        className,
-      )}
-      {...props}
-    >
-      <AlertTriangleIcon className="size-4 shrink-0 text-destructive" />
-      {children}
-    </div>
-  ),
-);
-
-export type StackTraceErrorTypeProps = ComponentProps<"span">;
-
-export const StackTraceErrorType = memo(
-  ({ className, children, ...props }: StackTraceErrorTypeProps) => {
-    const { trace } = useStackTrace();
-
-    return (
-      <span
-        className={cn("shrink-0 font-semibold text-destructive", className)}
-        {...props}
-      >
-        {children ?? trace.errorType}
-      </span>
-    );
-  },
-);
-
-export type StackTraceErrorMessageProps = ComponentProps<"span">;
-
-export const StackTraceErrorMessage = memo(
-  ({ className, children, ...props }: StackTraceErrorMessageProps) => {
-    const { trace } = useStackTrace();
-
-    return (
-      <span className={cn("truncate text-foreground", className)} {...props}>
-        {children ?? trace.errorMessage}
-      </span>
+          </TraceCollapsible>
+        </Trace>
+      </StackTraceContext>
     );
   },
 );
 
 export type StackTraceActionsProps = ComponentProps<"div">;
 
-const handleActionsClick = (e: React.MouseEvent) => e.stopPropagation();
-function handleActionsKeyDown(e: React.KeyboardEvent) {
-  if (e.key === "Enter" || e.key === " ") {
-    e.stopPropagation();
-  }
-}
-
 export const StackTraceActions = memo(
-  ({ className, children, ...props }: StackTraceActionsProps) => (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+  ({ className, ...props }: StackTraceActionsProps) => (
     <div
       className={cn("flex shrink-0 items-center gap-1", className)}
-      onClick={handleActionsClick}
-      onKeyDown={handleActionsKeyDown}
-      role="group"
       {...props}
-    >
-      {children}
-    </div>
+    />
   ),
 );
 
@@ -352,6 +275,7 @@ export const StackTraceCopyButton = memo(
 
     return (
       <Button
+        aria-label="Copy stack trace"
         className={cn("size-7", className)}
         onClick={copyToClipboard}
         size="icon"
@@ -364,59 +288,109 @@ export const StackTraceCopyButton = memo(
   },
 );
 
-export type StackTraceExpandButtonProps = ComponentProps<"div">;
+function isHeaderAction(child: ReactNode) {
+  return (
+    isValidElement(child)
+    && (child.type === StackTraceActions || child.type === StackTraceCopyButton)
+  );
+}
 
-export const StackTraceExpandButton = memo(
-  ({ className, ...props }: StackTraceExpandButtonProps) => {
-    const { isOpen } = useStackTrace();
+export type StackTraceHeaderProps = ComponentProps<
+  typeof TraceCollapsibleTrigger
+>;
+
+export const StackTraceHeader = memo(
+  ({ children, ...props }: StackTraceHeaderProps) => {
+    // Actions hold buttons, which cannot sit inside the trigger button.
+    // eslint-disable-next-line react/no-children-to-array
+    const items = Children.toArray(children);
+    const actions = items.filter(isHeaderAction);
+
+    const trigger = (
+      <TraceCollapsibleTrigger {...props}>
+        <TraceLine status="error">
+          <TraceIcon>
+            <CircleXIcon />
+          </TraceIcon>
+          {items.filter(child => !isHeaderAction(child))}
+        </TraceLine>
+      </TraceCollapsibleTrigger>
+    );
+
+    if (actions.length === 0) {
+      return trigger;
+    }
 
     return (
-      <div
-        className={cn("flex size-7 items-center justify-center", className)}
-        {...props}
-      >
-        <ChevronDownIcon
-          className={cn(
-            "size-4 text-muted-foreground transition-transform",
-            isOpen ? "rotate-180" : "rotate-0",
-          )}
-        />
+      <div className="flex min-w-0 items-center gap-1">
+        {trigger}
+        {actions}
       </div>
     );
   },
 );
 
+export type StackTraceErrorProps = ComponentProps<typeof TraceTitle>;
+
+export const StackTraceError = memo(
+  ({ children, ...props }: StackTraceErrorProps) => (
+    <TraceTitle {...props}>
+      {"Failed: "}
+      {children}
+    </TraceTitle>
+  ),
+);
+
+export type StackTraceErrorTypeProps = ComponentProps<"span">;
+
+export const StackTraceErrorType = memo(
+  ({ children, ...props }: StackTraceErrorTypeProps) => {
+    const { trace } = useStackTrace();
+    const errorType = children ?? trace.errorType;
+
+    if (errorType === null) {
+      return null;
+    }
+
+    return (
+      <>
+        <span {...props}>{errorType}</span>
+        {": "}
+      </>
+    );
+  },
+);
+
+export type StackTraceErrorMessageProps = ComponentProps<"span">;
+
+export const StackTraceErrorMessage = memo(
+  ({ children, ...props }: StackTraceErrorMessageProps) => {
+    const { trace } = useStackTrace();
+
+    return <span {...props}>{children ?? trace.errorMessage}</span>;
+  },
+);
+
+export type StackTraceExpandButtonProps = ComponentProps<"div">;
+
+export const StackTraceExpandButton = memo<StackTraceExpandButtonProps>(
+  () => null,
+);
+
 export type StackTraceContentProps = ComponentProps<
-  typeof CollapsibleContent
+  typeof TraceCollapsibleContent
 > & {
   maxHeight?: number;
 };
 
 export const StackTraceContent = memo(
-  ({
-    className,
-    maxHeight = 400,
-    children,
-    ...props
-  }: StackTraceContentProps) => {
-    const { isOpen } = useStackTrace();
-
-    return (
-      <Collapsible open={isOpen}>
-        <CollapsibleContent
-          className={cn(
-            "overflow-auto border-t bg-muted/30",
-            "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=open]:animate-in",
-            className,
-          )}
-          style={{ maxHeight }}
-          {...props}
-        >
-          {children}
-        </CollapsibleContent>
-      </Collapsible>
-    );
-  },
+  ({ maxHeight = 400, children, ...props }: StackTraceContentProps) => (
+    <TraceCollapsibleContent {...props}>
+      <div className="overflow-auto" style={{ maxHeight }}>
+        {children}
+      </div>
+    </TraceCollapsibleContent>
+  ),
 );
 
 export type StackTraceFramesProps = ComponentProps<"div"> & {
@@ -477,42 +451,47 @@ export const StackTraceFrames = memo(
       : trace.frames.filter(f => !f.isInternal);
 
     return (
-      <div className={cn("space-y-1 p-3", className)} {...props}>
-        {framesToShow.map(frame => (
-          <div
-            className={cn(
-              "text-xs",
-              frame.isInternal
-                ? "text-muted-foreground/50"
-                : "text-foreground/90",
-            )}
-            key={frame.raw}
-          >
-            <span className="text-muted-foreground">at </span>
-            {frame.functionName && (
-              <span className={frame.isInternal ? "" : "text-foreground"}>
-                {frame.functionName}
-                {" "}
-              </span>
-            )}
-            {frame.filePath && (
-              <>
-                <span className="text-muted-foreground">(</span>
-                <FilePathButton
-                  frame={frame}
-                  onFilePathClick={onFilePathClick}
-                />
-                <span className="text-muted-foreground">)</span>
-              </>
-            )}
-            {!(frame.filePath || frame.functionName) && (
-              <span>{frame.raw.replace(AT_PREFIX_REGEX, "")}</span>
-            )}
-          </div>
-        ))}
-        {framesToShow.length === 0 && (
-          <div className="text-muted-foreground text-xs">No stack frames</div>
+      <div
+        className={cn(
+          "flex flex-col gap-2 rounded-md bg-muted p-3 font-mono text-xs",
+          className,
         )}
+        {...props}
+      >
+        <p className="text-destructive">
+          {trace.errorType === null
+            ? trace.errorMessage
+            : `${trace.errorType}: ${trace.errorMessage}`}
+        </p>
+        {framesToShow.length === 0
+          ? <p>No stack frames</p>
+          : (
+              <ol>
+                {framesToShow.map((frame, index) => (
+                  <li
+                    className={cn(!frame.isInternal && "text-foreground")}
+                    // Repeated frames, as in recursion, have the same text.
+                    // eslint-disable-next-line react/no-array-index-key
+                    key={index}
+                  >
+                    {"at "}
+                    {frame.filePath === null
+                      ? frame.raw.replace(AT_PREFIX_REGEX, "")
+                      : (
+                          <>
+                            {frame.functionName && `${frame.functionName} `}
+                            (
+                            <FilePathButton
+                              frame={frame}
+                              onFilePathClick={onFilePathClick}
+                            />
+                            )
+                          </>
+                        )}
+                  </li>
+                ))}
+              </ol>
+            )}
       </div>
     );
   },

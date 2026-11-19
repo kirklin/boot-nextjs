@@ -1,14 +1,20 @@
 "use client";
 
-import type { ComponentProps } from "react";
-import { ChevronDownIcon, PaperclipIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { CircleCheckIcon, CircleIcon, PaperclipIcon } from "lucide-react";
+import { useCallback } from "react";
 import { Button } from "~/components/ui/button";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
-import { ScrollArea } from "~/components/ui/scroll-area";
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceDescription,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
 
 export interface QueueMessagePart {
@@ -31,44 +37,29 @@ export interface QueueTodo {
   status?: "pending" | "completed";
 }
 
-export type QueueItemProps = ComponentProps<"li">;
+export type QueueItemProps = ComponentProps<typeof TraceLine>;
 
 export function QueueItem({ className, ...props }: QueueItemProps) {
-  return (
-    <li
-      className={cn(
-        "group flex flex-col gap-1 rounded-md px-3 py-1 text-sm transition-colors hover:bg-muted",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <TraceLine className={cn("group", className)} {...props} />;
 }
 
-export type QueueItemIndicatorProps = ComponentProps<"span"> & {
+export type QueueItemIndicatorProps = ComponentProps<typeof TraceIcon> & {
   completed?: boolean;
 };
 
 export function QueueItemIndicator({
   completed = false,
-  className,
+  children,
   ...props
 }: QueueItemIndicatorProps) {
   return (
-    <span
-      className={cn(
-        "mt-0.5 inline-block size-2.5 rounded-full border",
-        completed
-          ? "border-muted-foreground/20 bg-muted-foreground/10"
-          : "border-muted-foreground/50",
-        className,
-      )}
-      {...props}
-    />
+    <TraceIcon {...props}>
+      {children ?? (completed ? <CircleCheckIcon /> : <CircleIcon />)}
+    </TraceIcon>
   );
 }
 
-export type QueueItemContentProps = ComponentProps<"span"> & {
+export type QueueItemContentProps = ComponentProps<typeof TraceTitle> & {
   completed?: boolean;
 };
 
@@ -78,20 +69,16 @@ export function QueueItemContent({
   ...props
 }: QueueItemContentProps) {
   return (
-    <span
-      className={cn(
-        "line-clamp-1 grow break-words",
-        completed
-          ? "text-muted-foreground/50 line-through"
-          : "text-muted-foreground",
-        className,
-      )}
+    <TraceTitle
+      className={cn(completed && "line-through", className)}
       {...props}
     />
   );
 }
 
-export type QueueItemDescriptionProps = ComponentProps<"div"> & {
+export type QueueItemDescriptionProps = ComponentProps<
+  typeof TraceDescription
+> & {
   completed?: boolean;
 };
 
@@ -101,14 +88,8 @@ export function QueueItemDescription({
   ...props
 }: QueueItemDescriptionProps) {
   return (
-    <div
-      className={cn(
-        "ml-6 text-xs",
-        completed
-          ? "text-muted-foreground/40 line-through"
-          : "text-muted-foreground",
-        className,
-      )}
+    <TraceDescription
+      className={cn(completed && "line-through", className)}
       {...props}
     />
   );
@@ -194,106 +175,89 @@ export function QueueItemFile({
   );
 }
 
-export type QueueListProps = ComponentProps<typeof ScrollArea>;
+export type QueueListProps = ComponentProps<typeof Trace>;
 
-export function QueueList({
-  children,
-  className,
-  ...props
-}: QueueListProps) {
-  return (
-    <ScrollArea className={cn("mt-2 -mb-1", className)} {...props}>
-      <div className="max-h-40 pr-4">
-        <ul>{children}</ul>
-      </div>
-    </ScrollArea>
-  );
+export function QueueList(props: QueueListProps) {
+  return <Trace {...props} />;
 }
 
-// QueueSection - collapsible section container
-export type QueueSectionProps = ComponentProps<typeof Collapsible>;
+export type QueueSectionProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
 
 export function QueueSection({
-  className,
+  open,
   defaultOpen = true,
+  onOpenChange,
   ...props
 }: QueueSectionProps) {
-  return <Collapsible className={cn(className)} defaultOpen={defaultOpen} {...props} />;
-}
+  const [isOpen, setIsOpen] = useControllableState({
+    prop: open,
+    defaultProp: defaultOpen,
+  });
 
-// QueueSectionTrigger - section header/trigger
-export type QueueSectionTriggerProps = ComponentProps<"button">;
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [setIsOpen, onOpenChange],
+  );
 
-export function QueueSectionTrigger({
-  children,
-  className,
-  ...props
-}: QueueSectionTriggerProps) {
   return (
-    <CollapsibleTrigger asChild>
-      <button
-        className={cn(
-          "group flex w-full items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-left font-medium text-muted-foreground text-sm transition-colors hover:bg-muted",
-          className,
-        )}
-        type="button"
-        {...props}
-      >
-        {children}
-      </button>
-    </CollapsibleTrigger>
+    <TraceCollapsible
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
   );
 }
 
-// QueueSectionLabel - label content with icon and count
-export type QueueSectionLabelProps = ComponentProps<"span"> & {
+export type QueueSectionTriggerProps = ComponentProps<
+  typeof TraceCollapsibleTrigger
+>;
+
+export function QueueSectionTrigger(props: QueueSectionTriggerProps) {
+  return <TraceCollapsibleTrigger {...props} />;
+}
+
+export type QueueSectionLabelProps = ComponentProps<typeof TraceLine> & {
   count?: number;
   label: string;
-  icon?: React.ReactNode;
+  icon?: ReactNode;
 };
 
 export function QueueSectionLabel({
   count,
   label,
   icon,
-  className,
   ...props
 }: QueueSectionLabelProps) {
   return (
-    <span className={cn("flex items-center gap-2", className)} {...props}>
-      <ChevronDownIcon className="size-4 transition-transform group-data-[state=closed]:-rotate-90" />
-      {icon}
-      <span>
-        {count}
-        {" "}
-        {label}
-      </span>
-    </span>
+    <TraceLine {...props}>
+      {icon && <TraceIcon>{icon}</TraceIcon>}
+      <TraceTitle>
+        {count === undefined ? label : `${count} ${label}`}
+      </TraceTitle>
+    </TraceLine>
   );
 }
 
-// QueueSectionContent - collapsible content area
 export type QueueSectionContentProps = ComponentProps<
-  typeof CollapsibleContent
+  typeof TraceCollapsibleContent
 >;
 
-export function QueueSectionContent({
-  className,
-  ...props
-}: QueueSectionContentProps) {
-  return <CollapsibleContent className={cn(className)} {...props} />;
+export function QueueSectionContent(props: QueueSectionContentProps) {
+  return <TraceCollapsibleContent {...props} />;
 }
 
-export type QueueProps = ComponentProps<"div">;
+export type QueueProps = ComponentProps<typeof Trace>;
 
-export function Queue({ className, ...props }: QueueProps) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col gap-2 rounded-xl border border-border bg-background px-3 pt-2 pb-2 shadow-xs",
-        className,
-      )}
-      {...props}
-    />
-  );
+export function Queue(props: QueueProps) {
+  return <Trace {...props} />;
 }

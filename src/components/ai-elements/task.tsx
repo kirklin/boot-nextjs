@@ -1,12 +1,16 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { ChevronDownIcon, SearchIcon } from "lucide-react";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { useCallback } from "react";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
 
 export type TaskItemFileProps = ComponentProps<"div">;
@@ -29,67 +33,78 @@ export function TaskItemFile({
   );
 }
 
-export type TaskItemProps = ComponentProps<"div">;
+export type TaskItemProps = ComponentProps<typeof TraceLine>;
 
-export function TaskItem({ children, className, ...props }: TaskItemProps) {
+export function TaskItem({ children, ...props }: TaskItemProps) {
   return (
-    <div className={cn("text-muted-foreground text-sm", className)} {...props}>
-      {children}
-    </div>
+    <TraceLine {...props}>
+      <TraceTitle>{children}</TraceTitle>
+    </TraceLine>
   );
 }
 
-export type TaskProps = ComponentProps<typeof Collapsible>;
+export type TaskProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
 
 export function Task({
-  defaultOpen = true,
   className,
+  open,
+  defaultOpen = true,
+  onOpenChange,
   ...props
 }: TaskProps) {
-  return <Collapsible className={cn(className)} defaultOpen={defaultOpen} {...props} />;
+  const [isOpen, setIsOpen] = useControllableState({
+    prop: open,
+    defaultProp: defaultOpen,
+  });
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [setIsOpen, onOpenChange],
+  );
+
+  return (
+    <Trace className={className}>
+      <TraceCollapsible
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+        {...props}
+      />
+    </Trace>
+  );
 }
 
-export type TaskTriggerProps = ComponentProps<typeof CollapsibleTrigger> & {
+export type TaskTriggerProps = ComponentProps<typeof TraceCollapsibleTrigger> & {
   title: string;
 };
 
-export function TaskTrigger({
-  children,
-  className,
-  title,
-  ...props
-}: TaskTriggerProps) {
+export function TaskTrigger({ children, title, ...props }: TaskTriggerProps) {
   return (
-    <CollapsibleTrigger asChild className={cn("group", className)} {...props}>
+    <TraceCollapsibleTrigger {...props}>
       {children ?? (
-        <div className="flex w-full cursor-pointer items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground">
-          <SearchIcon className="size-4" />
-          <p className="text-sm">{title}</p>
-          <ChevronDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180" />
-        </div>
+        <TraceLine>
+          <TraceTitle>{title}</TraceTitle>
+        </TraceLine>
       )}
-    </CollapsibleTrigger>
+    </TraceCollapsibleTrigger>
   );
 }
 
-export type TaskContentProps = ComponentProps<typeof CollapsibleContent>;
+export type TaskContentProps = ComponentProps<typeof TraceCollapsibleContent>;
 
-export function TaskContent({
-  children,
-  className,
-  ...props
-}: TaskContentProps) {
+export function TaskContent({ children, ...props }: TaskContentProps) {
   return (
-    <CollapsibleContent
-      className={cn(
-        "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 text-popover-foreground outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
-        className,
-      )}
-      {...props}
-    >
-      <div className="mt-4 space-y-2 border-muted border-l-2 pl-4">
-        {children}
-      </div>
-    </CollapsibleContent>
+    <TraceCollapsibleContent {...props}>
+      <Trace>{children}</Trace>
+    </TraceCollapsibleContent>
   );
 }

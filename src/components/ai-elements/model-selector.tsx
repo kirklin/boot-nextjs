@@ -1,37 +1,45 @@
+"use client";
+
 import type { ComponentProps, ReactNode } from "react";
 import NextImage from "next/image";
+import { useId } from "react";
 import {
   Command,
   CommandDialog,
   CommandEmpty,
-  CommandGroup,
   CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-  CommandShortcut,
 } from "~/components/ui/command";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "~/components/ui/dialog";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import { cn } from "~/lib/utils/index";
 
-export type ModelSelectorProps = ComponentProps<typeof Dialog>;
+export type ModelSelectorProps = ComponentProps<typeof DropdownMenu>;
 
 export function ModelSelector(props: ModelSelectorProps) {
-  return <Dialog {...props} />;
+  return <DropdownMenu {...props} />;
 }
 
-export type ModelSelectorTriggerProps = ComponentProps<typeof DialogTrigger>;
+export type ModelSelectorTriggerProps = ComponentProps<
+  typeof DropdownMenuTrigger
+>;
 
 export function ModelSelectorTrigger(props: ModelSelectorTriggerProps) {
-  return <DialogTrigger {...props} />;
+  return <DropdownMenuTrigger asChild {...props} />;
 }
 
-export type ModelSelectorContentProps = ComponentProps<typeof DialogContent> & {
+export type ModelSelectorContentProps = Omit<
+  ComponentProps<typeof DropdownMenuContent>,
+  "title"
+> & {
   title?: ReactNode;
 };
 
@@ -41,20 +49,19 @@ export function ModelSelectorContent({
   title = "Model Selector",
   ...props
 }: ModelSelectorContentProps) {
+  const titleId = useId();
+
   return (
-    <DialogContent
-      aria-describedby={undefined}
-      className={cn(
-        "outline! border-none! p-0 outline-border! outline-solid!",
-        className,
-      )}
+    <DropdownMenuContent
+      aria-labelledby={titleId}
+      className={cn("w-48", className)}
       {...props}
     >
-      <DialogTitle className="sr-only">{title}</DialogTitle>
-      <Command className="**:data-[slot=command-input-wrapper]:h-auto">
-        {children}
-      </Command>
-    </DialogContent>
+      <span className="sr-only" id={titleId}>
+        {title}
+      </span>
+      {children}
+    </DropdownMenuContent>
   );
 }
 
@@ -73,17 +80,16 @@ export function ModelSelectorDialog({
 
 export type ModelSelectorInputProps = ComponentProps<typeof CommandInput>;
 
-export function ModelSelectorInput({
-  className,
-  ...props
-}: ModelSelectorInputProps) {
-  return <CommandInput className={cn("h-auto py-3.5", className)} {...props} />;
+export function ModelSelectorInput(props: ModelSelectorInputProps) {
+  return <CommandInput {...props} />;
 }
 
-export type ModelSelectorListProps = ComponentProps<typeof CommandList>;
+export type ModelSelectorListProps = ComponentProps<
+  typeof DropdownMenuRadioGroup
+>;
 
 export function ModelSelectorList(props: ModelSelectorListProps) {
-  return <CommandList {...props} />;
+  return <DropdownMenuRadioGroup {...props} />;
 }
 
 export type ModelSelectorEmptyProps = ComponentProps<typeof CommandEmpty>;
@@ -92,30 +98,54 @@ export function ModelSelectorEmpty(props: ModelSelectorEmptyProps) {
   return <CommandEmpty {...props} />;
 }
 
-export type ModelSelectorGroupProps = ComponentProps<typeof CommandGroup>;
+export type ModelSelectorGroupProps = ComponentProps<
+  typeof DropdownMenuGroup
+> & {
+  heading?: ReactNode;
+};
 
-export function ModelSelectorGroup(props: ModelSelectorGroupProps) {
-  return <CommandGroup {...props} />;
+export function ModelSelectorGroup({
+  heading,
+  children,
+  ...props
+}: ModelSelectorGroupProps) {
+  const headingId = useId();
+
+  return (
+    <DropdownMenuGroup
+      aria-labelledby={heading ? headingId : undefined}
+      {...props}
+    >
+      {heading && (
+        <DropdownMenuLabel id={headingId}>{heading}</DropdownMenuLabel>
+      )}
+      {children}
+    </DropdownMenuGroup>
+  );
 }
 
-export type ModelSelectorItemProps = ComponentProps<typeof CommandItem>;
+export type ModelSelectorItemProps = ComponentProps<
+  typeof DropdownMenuRadioItem
+>;
 
 export function ModelSelectorItem(props: ModelSelectorItemProps) {
-  return <CommandItem {...props} />;
+  return <DropdownMenuRadioItem {...props} />;
 }
 
-export type ModelSelectorShortcutProps = ComponentProps<typeof CommandShortcut>;
+export type ModelSelectorShortcutProps = ComponentProps<
+  typeof DropdownMenuShortcut
+>;
 
 export function ModelSelectorShortcut(props: ModelSelectorShortcutProps) {
-  return <CommandShortcut {...props} />;
+  return <DropdownMenuShortcut {...props} />;
 }
 
 export type ModelSelectorSeparatorProps = ComponentProps<
-  typeof CommandSeparator
+  typeof DropdownMenuSeparator
 >;
 
 export function ModelSelectorSeparator(props: ModelSelectorSeparatorProps) {
-  return <CommandSeparator {...props} />;
+  return <DropdownMenuSeparator {...props} />;
 }
 
 export type ModelSelectorLogoProps = Omit<

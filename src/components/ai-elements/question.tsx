@@ -4,20 +4,26 @@ import type {
   ChangeEvent,
   ComponentProps,
   FormEvent,
-  HTMLAttributes,
-  MouseEvent,
   ReactNode,
 } from "react";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
 import {
   createContext,
   use,
   useCallback,
   useMemo,
-  useState,
 } from "react";
-import { Button } from "~/components/ui/button";
-import { Textarea } from "~/components/ui/textarea";
-import { cn } from "~/lib/utils/index";
+import {
+  Questionnaire,
+  QuestionnaireActions,
+  QuestionnaireChoice,
+  QuestionnaireChoices,
+  QuestionnaireDescription,
+  QuestionnaireInput,
+  QuestionnaireItem,
+  QuestionnaireSubmit,
+  QuestionnaireTitle,
+} from "~/components/ui/questionnaire";
 
 export interface QuestionValue {
   selectedValues: readonly string[];
@@ -34,10 +40,9 @@ type SelectionMode = "multiple" | "single";
 interface QuestionContextValue {
   disabled: boolean;
   selectedValues: readonly string[];
-  selectionMode: SelectionMode;
+  setOptionSelected: (optionValue: string, selected: boolean) => void;
   setText: (text: string) => void;
   text: string;
-  toggleValue: (value: string) => void;
 }
 
 const QuestionContext = createContext<QuestionContextValue | null>(null);
@@ -53,8 +58,8 @@ function useQuestion() {
 }
 
 export type QuestionProps = Omit<
-  ComponentProps<"form">,
-  "defaultValue" | "onSubmit" | "value"
+  ComponentProps<typeof Questionnaire>,
+  "defaultItem" | "item" | "items" | "onItemChange" | "onSubmit" | "shortcuts"
 > & {
   defaultValue?: QuestionValue;
   disabled?: boolean;
@@ -69,73 +74,76 @@ export type QuestionProps = Omit<
 
 const EMPTY_VALUE: QuestionValue = { selectedValues: [], text: "" };
 
-function getSelectedValues(currentValues: readonly string[], optionValue: string, selectionMode: SelectionMode): readonly string[] {
-  const isSelected = currentValues.includes(optionValue);
+const ITEM_NAME = "answer";
 
+const ITEMS = [{ name: ITEM_NAME, required: true }] as const;
+
+// A single-selection item holds one answer, so the option and the freeform
+// answer replace each other.
+function selectOption(current: QuestionValue, optionValue: string, selected: boolean, selectionMode: SelectionMode): QuestionValue {
   if (selectionMode === "single") {
-    return isSelected ? [] : [optionValue];
+    return { selectedValues: [optionValue], text: "" };
   }
 
-  if (isSelected) {
-    return currentValues.filter(item => item !== optionValue);
-  }
+  return {
+    ...current,
+    selectedValues: selected
+      ? [...current.selectedValues, optionValue]
+      : current.selectedValues.filter(item => item !== optionValue),
+  };
+}
 
-  return [...currentValues, optionValue];
+function enterText(current: QuestionValue, text: string, selectionMode: SelectionMode): QuestionValue {
+  return {
+    selectedValues:
+      selectionMode === "single" && text.trim().length > 0
+        ? []
+        : current.selectedValues,
+    text,
+  };
 }
 
 export function Question({
   children,
-  className,
   defaultValue = EMPTY_VALUE,
   disabled = false,
   onSubmit,
   onValueChange,
   selectionMode = "single",
-  value: controlledValue,
+  value: valueProp,
   ...props
 }: QuestionProps) {
-  const [internalValue, setInternalValue] = useState(defaultValue);
-  const value = controlledValue ?? internalValue;
+  const [value, setValue] = useControllableState({
+    prop: valueProp,
+    defaultProp: defaultValue,
+    onChange: onValueChange,
+  });
 
-  const setValue = useCallback(
-    (nextValue: QuestionValue) => {
-      if (controlledValue === undefined) {
-        setInternalValue(nextValue);
-      }
-      onValueChange?.(nextValue);
+  const setOptionSelected = useCallback(
+    (optionValue: string, selected: boolean) => {
+      setValue(current =>
+        selectOption(current, optionValue, selected, selectionMode),
+      );
     },
-    [controlledValue, onValueChange],
+    [selectionMode, setValue],
   );
 
   const setText = useCallback(
     (text: string) => {
-      setValue({ ...value, text });
+      setValue(current => enterText(current, text, selectionMode));
     },
-    [setValue, value],
-  );
-
-  const toggleValue = useCallback(
-    (optionValue: string) => {
-      const selectedValues = getSelectedValues(
-        value.selectedValues,
-        optionValue,
-        selectionMode,
-      );
-      setValue({ ...value, selectedValues });
-    },
-    [selectionMode, setValue, value],
+    [selectionMode, setValue],
   );
 
   const contextValue = useMemo(
     () => ({
       disabled,
       selectedValues: value.selectedValues,
-      selectionMode,
+      setOptionSelected,
       setText,
       text: value.text,
-      toggleValue,
     }),
-    [disabled, selectionMode, setText, toggleValue, value],
+    [disabled, setOptionSelected, setText, value],
   );
 
   const handleSubmit = useCallback(
@@ -146,9 +154,6 @@ export function Question({
       }
 
       const text = value.text.trim();
-      if (value.selectedValues.length === 0 && text.length === 0) {
-        return;
-      }
 
       await onSubmit?.(
         {
@@ -163,112 +168,88 @@ export function Question({
 
   return (
     <QuestionContext value={contextValue}>
-      <form
-        className={cn(
-          "space-y-4 rounded-lg border bg-background p-4",
-          className,
-        )}
-        onSubmit={handleSubmit}
-        {...props}
-      >
-        {children}
-      </form>
+      <Questionnaire items={ITEMS} onSubmit={handleSubmit} {...props}>
+        <QuestionnaireItem
+          multiple={selectionMode === "multiple"}
+          name={ITEM_NAME}
+          required
+        >
+          {children}
+        </QuestionnaireItem>
+      </Questionnaire>
     </QuestionContext>
   );
 }
 
-export type QuestionPromptProps = HTMLAttributes<HTMLParagraphElement>;
+export type QuestionPromptProps = ComponentProps<typeof QuestionnaireTitle>;
 
-export function QuestionPrompt({
-  className,
-  ...props
-}: QuestionPromptProps) {
-  return <p className={cn("font-medium text-sm", className)} {...props} />;
+export function QuestionPrompt(props: QuestionPromptProps) {
+  return <QuestionnaireTitle {...props} />;
 }
 
-export type QuestionDescriptionProps = HTMLAttributes<HTMLParagraphElement>;
+export type QuestionDescriptionProps = ComponentProps<
+  typeof QuestionnaireDescription
+>;
 
-export function QuestionDescription({
-  className,
-  ...props
-}: QuestionDescriptionProps) {
-  return <p className={cn("text-muted-foreground text-sm", className)} {...props} />;
+export function QuestionDescription(props: QuestionDescriptionProps) {
+  return <QuestionnaireDescription {...props} />;
 }
 
-export type QuestionOptionsProps = HTMLAttributes<HTMLDivElement>;
+export type QuestionOptionsProps = ComponentProps<typeof QuestionnaireChoices>;
 
-export function QuestionOptions({
-  className,
-  ...props
-}: QuestionOptionsProps) {
-  const { selectionMode } = useQuestion();
-
-  return (
-    <div
-      className={cn("flex flex-wrap gap-2", className)}
-      role={selectionMode === "single" ? "radiogroup" : "group"}
-      {...props}
-    />
-  );
+export function QuestionOptions(props: QuestionOptionsProps) {
+  return <QuestionnaireChoices {...props} />;
 }
 
 export type QuestionOptionProps = Omit<
-  ComponentProps<typeof Button>,
-  "value"
+  ComponentProps<typeof QuestionnaireChoice>,
+  "checked" | "defaultChecked" | "value"
 > & {
   value: string;
 };
 
 export function QuestionOption({
   children,
-  className,
   disabled,
-  onClick,
+  onChange,
   value,
-  variant,
   ...props
 }: QuestionOptionProps) {
   const question = useQuestion();
-  const isSelected = question.selectedValues.includes(value);
-  const role = question.selectionMode === "single" ? "radio" : "checkbox";
-  const handleClick = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
-      question.toggleValue(value);
-      onClick?.(event);
+  const handleChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      question.setOptionSelected(value, event.currentTarget.checked);
+      onChange?.(event);
     },
-    [onClick, question, value],
+    [onChange, question, value],
   );
 
   return (
-    <Button
-      aria-checked={isSelected}
-      className={cn("h-auto whitespace-normal", className)}
+    <QuestionnaireChoice
+      checked={question.selectedValues.includes(value)}
       disabled={question.disabled || disabled}
-      onClick={handleClick}
-      role={role}
-      type="button"
-      variant={variant ?? (isSelected ? "default" : "outline")}
+      onChange={handleChange}
+      value={value}
       {...props}
     >
       {children ?? value}
-    </Button>
+    </QuestionnaireChoice>
   );
 }
 
 export type QuestionInputProps = Omit<
-  ComponentProps<typeof Textarea>,
+  ComponentProps<typeof QuestionnaireInput>,
   "defaultValue" | "value"
 >;
 
 export function QuestionInput({
-  className,
   disabled,
   onChange,
   ...props
 }: QuestionInputProps) {
   const question = useQuestion();
   const handleChange = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>) => {
+    (event: ChangeEvent<HTMLInputElement>) => {
       question.setText(event.currentTarget.value);
       onChange?.(event);
     },
@@ -276,8 +257,8 @@ export function QuestionInput({
   );
 
   return (
-    <Textarea
-      className={cn("min-h-20", className)}
+    <QuestionnaireInput
+      aria-label="Your answer"
       disabled={question.disabled || disabled}
       onChange={handleChange}
       value={question.text}
@@ -286,40 +267,25 @@ export function QuestionInput({
   );
 }
 
-export type QuestionActionsProps = HTMLAttributes<HTMLDivElement>;
+export type QuestionActionsProps = ComponentProps<typeof QuestionnaireActions>;
 
-export function QuestionActions({
-  className,
-  ...props
-}: QuestionActionsProps) {
-  return (
-    <div
-      className={cn("flex items-center justify-end gap-2", className)}
-      {...props}
-    />
-  );
+export function QuestionActions(props: QuestionActionsProps) {
+  return <QuestionnaireActions {...props} />;
 }
 
-export type QuestionSubmitProps = ComponentProps<typeof Button> & {
+export type QuestionSubmitProps = ComponentProps<typeof QuestionnaireSubmit> & {
   children?: ReactNode;
 };
 
-export function QuestionSubmit({
-  children = "Submit",
-  disabled,
-  ...props
-}: QuestionSubmitProps) {
+export function QuestionSubmit({ disabled, ...props }: QuestionSubmitProps) {
   const question = useQuestion();
   const hasResponse
     = question.selectedValues.length > 0 || question.text.trim().length > 0;
 
   return (
-    <Button
+    <QuestionnaireSubmit
       disabled={question.disabled || disabled || !hasResponse}
-      type="submit"
       {...props}
-    >
-      {children}
-    </Button>
+    />
   );
 }

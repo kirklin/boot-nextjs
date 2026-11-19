@@ -3,9 +3,13 @@
 import type { ToolUIPart } from "ai";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, use } from "react";
-import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
-import { cn } from "~/lib/utils/index";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemTitle,
+} from "~/components/ui/item";
 
 type ToolUIPartApproval
   = | {
@@ -54,13 +58,12 @@ function useConfirmation() {
   return context;
 }
 
-export type ConfirmationProps = ComponentProps<typeof Alert> & {
+export type ConfirmationProps = ComponentProps<typeof Item> & {
   approval?: ToolUIPartApproval;
   state: ToolUIPart["state"];
 };
 
 export function Confirmation({
-  className,
   approval,
   state,
   ...props
@@ -71,18 +74,22 @@ export function Confirmation({
 
   return (
     <ConfirmationContext value={{ approval, state }}>
-      <Alert className={cn("flex flex-col gap-2", className)} {...props} />
+      <Item size="sm" variant="outline" {...props} />
     </ConfirmationContext>
   );
 }
 
-export type ConfirmationTitleProps = ComponentProps<typeof AlertDescription>;
+export type ConfirmationTitleProps = ComponentProps<typeof ItemContent>;
 
 export function ConfirmationTitle({
-  className,
+  children,
   ...props
 }: ConfirmationTitleProps) {
-  return <AlertDescription className={cn("inline", className)} {...props} />;
+  return (
+    <ItemContent {...props}>
+      <ItemTitle>{children}</ItemTitle>
+    </ItemContent>
+  );
 }
 
 export interface ConfirmationRequestProps {
@@ -144,12 +151,9 @@ export function ConfirmationRejected({
   return children;
 }
 
-export type ConfirmationActionsProps = ComponentProps<"div">;
+export type ConfirmationActionsProps = ComponentProps<typeof ItemActions>;
 
-export function ConfirmationActions({
-  className,
-  ...props
-}: ConfirmationActionsProps) {
+export function ConfirmationActions(props: ConfirmationActionsProps) {
   const { state } = useConfirmation();
 
   // Only show when approval is requested
@@ -157,16 +161,11 @@ export function ConfirmationActions({
     return null;
   }
 
-  return (
-    <div
-      className={cn("flex items-center justify-end gap-2 self-end", className)}
-      {...props}
-    />
-  );
+  return <ItemActions {...props} />;
 }
 
 export type ConfirmationActionProps = ComponentProps<typeof Button>;
 
 export function ConfirmationAction(props: ConfirmationActionProps) {
-  return <Button className="h-8 px-3 text-sm" type="button" {...props} />;
+  return <Button size="sm" type="button" {...props} />;
 }

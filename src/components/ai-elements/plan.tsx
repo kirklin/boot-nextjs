@@ -1,26 +1,25 @@
 "use client";
 
-import type { ComponentProps } from "react";
-import { ChevronsUpDownIcon } from "lucide-react";
-import { createContext, use } from "react";
-import { Button } from "~/components/ui/button";
+import type { ComponentProps, ReactNode } from "react";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
+  Children,
+  createContext,
+  isValidElement,
+  use,
+  useCallback,
+  useMemo,
+} from "react";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "~/components/ui/collapsible";
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceDescription,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
-
-import { Shimmer } from "./shimmer";
 
 interface PlanContextValue {
   isStreaming: boolean;
@@ -36,116 +35,141 @@ function usePlan() {
   return context;
 }
 
-export type PlanProps = ComponentProps<typeof Collapsible> & {
+export type PlanProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
   isStreaming?: boolean;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export function Plan({
   className,
   isStreaming = false,
+  open,
+  defaultOpen = false,
+  onOpenChange,
   children,
   ...props
 }: PlanProps) {
+  const [isOpen, setIsOpen] = useControllableState({
+    prop: open,
+    defaultProp: defaultOpen,
+  });
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [setIsOpen, onOpenChange],
+  );
+
+  const contextValue = useMemo(() => ({ isStreaming }), [isStreaming]);
+
   return (
-    <PlanContext value={{ isStreaming }}>
-      <Collapsible asChild data-slot="plan" {...props}>
-        <Card className={cn("shadow-none", className)}>{children}</Card>
-      </Collapsible>
+    <PlanContext value={contextValue}>
+      <Trace className={className}>
+        <TraceCollapsible
+          open={isOpen}
+          onOpenChange={handleOpenChange}
+          {...props}
+        >
+          {children}
+        </TraceCollapsible>
+      </Trace>
     </PlanContext>
   );
 }
 
-export type PlanHeaderProps = ComponentProps<typeof CardHeader>;
+export type PlanActionProps = ComponentProps<"div">;
 
-export function PlanHeader({ className, ...props }: PlanHeaderProps) {
+export function PlanAction({ className, ...props }: PlanActionProps) {
   return (
-    <CardHeader
-      className={cn("flex items-start justify-between", className)}
-      data-slot="plan-header"
+    <div
+      className={cn("flex shrink-0 items-center gap-1", className)}
       {...props}
     />
   );
 }
 
+function isPlanAction(child: ReactNode) {
+  return isValidElement(child) && child.type === PlanAction;
+}
+
+export type PlanHeaderProps = ComponentProps<typeof TraceCollapsibleTrigger>;
+
+export function PlanHeader({ children, ...props }: PlanHeaderProps) {
+  const { isStreaming } = usePlan();
+  // A PlanAction holds buttons, which cannot sit inside the trigger button.
+  // eslint-disable-next-line react/no-children-to-array
+  const items = Children.toArray(children);
+  const actions = items.filter(isPlanAction);
+
+  const trigger = (
+    <TraceCollapsibleTrigger {...props}>
+      <TraceLine status={isStreaming ? "running" : undefined}>
+        {items.filter(child => !isPlanAction(child))}
+      </TraceLine>
+    </TraceCollapsibleTrigger>
+  );
+
+  if (actions.length === 0) {
+    return trigger;
+  }
+
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      {trigger}
+      {actions}
+    </div>
+  );
+}
+
 export type PlanTitleProps = Omit<
-  ComponentProps<typeof CardTitle>,
+  ComponentProps<typeof TraceTitle>,
   "children"
 > & {
   children: string;
 };
 
-export function PlanTitle({ children, ...props }: PlanTitleProps) {
-  const { isStreaming } = usePlan();
-
-  return (
-    <CardTitle data-slot="plan-title" {...props}>
-      {isStreaming ? <Shimmer>{children}</Shimmer> : children}
-    </CardTitle>
-  );
+export function PlanTitle(props: PlanTitleProps) {
+  return <TraceTitle {...props} />;
 }
 
 export type PlanDescriptionProps = Omit<
-  ComponentProps<typeof CardDescription>,
+  ComponentProps<typeof TraceDescription>,
   "children"
 > & {
   children: string;
 };
 
-export function PlanDescription({
-  className,
-  children,
-  ...props
-}: PlanDescriptionProps) {
-  const { isStreaming } = usePlan();
-
-  return (
-    <CardDescription
-      className={cn("text-balance", className)}
-      data-slot="plan-description"
-      {...props}
-    >
-      {isStreaming ? <Shimmer>{children}</Shimmer> : children}
-    </CardDescription>
-  );
+export function PlanDescription(props: PlanDescriptionProps) {
+  return <TraceDescription {...props} />;
 }
 
-export type PlanActionProps = ComponentProps<typeof CardAction>;
+export type PlanContentProps = ComponentProps<typeof TraceCollapsibleContent>;
 
-export function PlanAction(props: PlanActionProps) {
-  return <CardAction data-slot="plan-action" {...props} />;
-}
-
-export type PlanContentProps = ComponentProps<typeof CardContent>;
-
-export function PlanContent(props: PlanContentProps) {
+export function PlanContent({ children, ...props }: PlanContentProps) {
   return (
-    <CollapsibleContent asChild>
-      <CardContent data-slot="plan-content" {...props} />
-    </CollapsibleContent>
+    <TraceCollapsibleContent {...props}>
+      <Trace>{children}</Trace>
+    </TraceCollapsibleContent>
   );
 }
 
 export type PlanFooterProps = ComponentProps<"div">;
 
-export function PlanFooter(props: PlanFooterProps) {
-  return <CardFooter data-slot="plan-footer" {...props} />;
+export function PlanFooter({ className, ...props }: PlanFooterProps) {
+  return (
+    <div className={cn("flex items-center gap-2", className)} {...props} />
+  );
 }
 
-export type PlanTriggerProps = ComponentProps<typeof CollapsibleTrigger>;
+export type PlanTriggerProps = ComponentProps<typeof TraceCollapsibleTrigger>;
 
-export function PlanTrigger({ className, ...props }: PlanTriggerProps) {
-  return (
-    <CollapsibleTrigger asChild>
-      <Button
-        className={cn("size-8", className)}
-        data-slot="plan-trigger"
-        size="icon"
-        variant="ghost"
-        {...props}
-      >
-        <ChevronsUpDownIcon className="size-4" />
-        <span className="sr-only">Toggle plan</span>
-      </Button>
-    </CollapsibleTrigger>
-  );
+export function PlanTrigger({ children }: PlanTriggerProps) {
+  return children;
 }

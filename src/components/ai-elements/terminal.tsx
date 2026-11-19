@@ -1,10 +1,12 @@
 "use client";
 
-import type { ComponentProps, HTMLAttributes } from "react";
-import Ansi from "ansi-to-react";
+import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
+import { useControllableState } from "@radix-ui/react-use-controllable-state";
 import { CheckIcon, CopyIcon, TerminalIcon, Trash2Icon } from "lucide-react";
 import {
+  Children,
   createContext,
+  isValidElement,
   use,
   useCallback,
   useEffect,
@@ -13,56 +15,102 @@ import {
   useState,
 } from "react";
 import { Button } from "~/components/ui/button";
+import {
+  CodeBlock,
+  CodeBlockContent,
+  CodeBlockLine,
+} from "~/components/ui/code-block";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "~/components/ui/trace";
+import { useHighlightedCode } from "~/hooks/use-highlighted-code";
 import { cn } from "~/lib/utils/index";
 
 interface TerminalContextType {
   output: string;
   isStreaming: boolean;
   autoScroll: boolean;
+  isOpen: boolean;
   onClear?: () => void;
 }
 
 const TerminalContext = createContext<TerminalContextType>({
   autoScroll: true,
+  isOpen: false,
   isStreaming: false,
   output: "",
 });
 
-export type TerminalHeaderProps = HTMLAttributes<HTMLDivElement>;
+// The status and action parts hold buttons, which cannot sit inside the
+// trigger button, so the header renders them, and plain elements that wrap
+// them, next to it.
+function isHeaderAction(node: ReactNode): boolean {
+  if (!isValidElement<{ children?: ReactNode }>(node)) {
+    return false;
+  }
 
-export function TerminalHeader({
-  className,
-  children,
-  ...props
-}: TerminalHeaderProps) {
+  if (
+    node.type === TerminalStatus
+    || node.type === TerminalActions
+    || node.type === TerminalCopyButton
+    || node.type === TerminalClearButton
+  ) {
+    return true;
+  }
+
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between border-zinc-800 border-b px-4 py-2",
-        className,
-      )}
-      {...props}
-    >
-      {children}
+    typeof node.type === "string"
+    // eslint-disable-next-line react/no-children-to-array
+    && Children.toArray(node.props.children).some(isHeaderAction)
+  );
+}
+
+export type TerminalHeaderProps = ComponentProps<
+  typeof TraceCollapsibleTrigger
+>;
+
+export function TerminalHeader({ children, ...props }: TerminalHeaderProps) {
+  const { isStreaming } = use(TerminalContext);
+  // eslint-disable-next-line react/no-children-to-array
+  const items = Children.toArray(children);
+  const actions = items.filter(isHeaderAction);
+
+  const trigger = (
+    <TraceCollapsibleTrigger {...props}>
+      <TraceLine status={isStreaming ? "running" : undefined}>
+        {items.filter(item => !isHeaderAction(item))}
+      </TraceLine>
+    </TraceCollapsibleTrigger>
+  );
+
+  if (actions.length === 0) {
+    return trigger;
+  }
+
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      {trigger}
+      {actions}
     </div>
   );
 }
 
-export type TerminalTitleProps = HTMLAttributes<HTMLDivElement>;
+export type TerminalTitleProps = ComponentProps<typeof TraceTitle>;
 
-export function TerminalTitle({
-  className,
-  children,
-  ...props
-}: TerminalTitleProps) {
+export function TerminalTitle({ children, ...props }: TerminalTitleProps) {
   return (
-    <div
-      className={cn("flex items-center gap-2 text-sm text-zinc-400", className)}
-      {...props}
-    >
-      <TerminalIcon className="size-4" />
-      {children ?? "Terminal"}
-    </div>
+    <>
+      <TraceIcon>
+        <TerminalIcon />
+      </TraceIcon>
+      <TraceTitle {...props}>{children ?? "Terminal"}</TraceTitle>
+    </>
   );
 }
 
@@ -81,7 +129,10 @@ export function TerminalStatus({
 
   return (
     <div
-      className={cn("flex items-center gap-2 text-xs text-zinc-400", className)}
+      className={cn(
+        "flex items-center gap-2 text-xs text-muted-foreground",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -147,18 +198,21 @@ export function TerminalCopyButton({
   const Icon = isCopied ? CheckIcon : CopyIcon;
 
   return (
-    <Button
-      className={cn(
-        "size-7 shrink-0 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100",
-        className,
-      )}
-      onClick={copyToClipboard}
-      size="icon"
-      variant="ghost"
-      {...props}
-    >
-      {children ?? <Icon size={14} />}
-    </Button>
+    <>
+      <Button
+        aria-label={isCopied ? "Copied" : "Copy output"}
+        className={cn("text-muted-foreground", className)}
+        onClick={copyToClipboard}
+        size="icon-xs"
+        variant="ghost"
+        {...props}
+      >
+        {children ?? <Icon />}
+      </Button>
+      <span aria-live="polite" className="sr-only">
+        {isCopied ? "Copied" : ""}
+      </span>
+    </>
   );
 }
 
@@ -177,62 +231,61 @@ export function TerminalClearButton({
 
   return (
     <Button
-      className={cn(
-        "size-7 shrink-0 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100",
-        className,
-      )}
+      aria-label="Clear output"
+      className={cn("text-muted-foreground", className)}
       onClick={onClear}
-      size="icon"
+      size="icon-xs"
       variant="ghost"
       {...props}
     >
-      {children ?? <Trash2Icon size={14} />}
+      {children ?? <Trash2Icon />}
     </Button>
   );
 }
 
-export type TerminalContentProps = HTMLAttributes<HTMLDivElement>;
+export type TerminalContentProps = ComponentProps<
+  typeof TraceCollapsibleContent
+>;
 
-export function TerminalContent({
-  className,
-  children,
-  ...props
-}: TerminalContentProps) {
-  const { output, isStreaming, autoScroll } = use(TerminalContext);
-  const containerRef = useRef<HTMLDivElement>(null);
+export function TerminalContent({ children, ...props }: TerminalContentProps) {
+  const { output, autoScroll, isOpen } = use(TerminalContext);
+  const lines = useHighlightedCode(output, "ansi");
+  const contentRef = useRef<HTMLPreElement>(null);
 
+  // The output only mounts while the line is open, so scroll again on open.
   useEffect(() => {
-    if (autoScroll && containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    if (autoScroll && contentRef.current) {
+      contentRef.current.scrollTop = contentRef.current.scrollHeight;
     }
-  }, [output, autoScroll]);
+  }, [output, autoScroll, isOpen]);
 
   return (
-    <div
-      className={cn(
-        "max-h-96 overflow-auto p-4 font-mono text-sm leading-relaxed",
-        className,
-      )}
-      ref={containerRef}
-      {...props}
-    >
+    <TraceCollapsibleContent {...props}>
       {children ?? (
-        <pre className="whitespace-pre-wrap break-words">
-          <Ansi>{output}</Ansi>
-          {isStreaming && (
-            <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-zinc-100" />
-          )}
-        </pre>
+        <CodeBlock size="sm">
+          <CodeBlockContent ref={contentRef} wrap className="max-h-64">
+            {lines.map((line, index) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <CodeBlockLine key={index}>{line}</CodeBlockLine>
+            ))}
+          </CodeBlockContent>
+        </CodeBlock>
       )}
-    </div>
+    </TraceCollapsibleContent>
   );
 }
 
-export type TerminalProps = HTMLAttributes<HTMLDivElement> & {
+export type TerminalProps = Omit<
+  ComponentProps<typeof TraceCollapsible>,
+  "open" | "defaultOpen" | "onOpenChange"
+> & {
   output: string;
   isStreaming?: boolean;
   autoScroll?: boolean;
   onClear?: () => void;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export function Terminal({
@@ -240,40 +293,57 @@ export function Terminal({
   isStreaming = false,
   autoScroll = true,
   onClear,
+  open,
+  defaultOpen,
+  onOpenChange,
   className,
   children,
   ...props
 }: TerminalProps) {
+  // Undefined until the person opens or closes it; until then the line
+  // opens once output arrives while the command runs.
+  const [openState, setOpenState] = useControllableState<boolean | undefined>({
+    prop: open,
+    defaultProp: defaultOpen,
+  });
+  const isOpen = openState ?? (isStreaming && output.length > 0);
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setOpenState(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [setOpenState, onOpenChange],
+  );
+
   const contextValue = useMemo(
-    () => ({ autoScroll, isStreaming, onClear, output }),
-    [autoScroll, isStreaming, onClear, output],
+    () => ({ autoScroll, isOpen, isStreaming, onClear, output }),
+    [autoScroll, isOpen, isStreaming, onClear, output],
   );
 
   return (
     <TerminalContext value={contextValue}>
-      <div
-        className={cn(
-          "flex flex-col overflow-hidden rounded-lg border bg-zinc-950 text-zinc-100",
-          className,
-        )}
-        {...props}
-      >
-        {children ?? (
-          <>
-            <TerminalHeader>
-              <TerminalTitle />
-              <div className="flex items-center gap-1">
+      <Trace className={cn("not-prose", className)}>
+        <TraceCollapsible
+          open={isOpen}
+          onOpenChange={handleOpenChange}
+          {...props}
+        >
+          {children ?? (
+            <>
+              <TerminalHeader>
+                <TerminalTitle />
                 <TerminalStatus />
                 <TerminalActions>
                   <TerminalCopyButton />
                   {onClear && <TerminalClearButton />}
                 </TerminalActions>
-              </div>
-            </TerminalHeader>
-            <TerminalContent />
-          </>
-        )}
-      </div>
+              </TerminalHeader>
+              <TerminalContent />
+            </>
+          )}
+        </TraceCollapsible>
+      </Trace>
     </TerminalContext>
   );
 }
