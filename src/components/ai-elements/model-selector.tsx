@@ -60,8 +60,15 @@ export function ModelSelectorContent({
 
 export type ModelSelectorDialogProps = ComponentProps<typeof CommandDialog>;
 
-export function ModelSelectorDialog(props: ModelSelectorDialogProps) {
-  return <CommandDialog {...props} />;
+export function ModelSelectorDialog({
+  children,
+  ...props
+}: ModelSelectorDialogProps) {
+  return (
+    <CommandDialog {...props}>
+      <Command>{children}</Command>
+    </CommandDialog>
+  );
 }
 
 export type ModelSelectorInputProps = ComponentProps<typeof CommandInput>;

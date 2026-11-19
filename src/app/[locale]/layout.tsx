@@ -6,6 +6,7 @@ import * as React from "react";
 import Analytics from "~/components/Analytics";
 import { ThemeProvider } from "~/components/theme-provider";
 import { Toaster } from "~/components/ui/sonner";
+import { TooltipProvider } from "~/components/ui/tooltip";
 import { inter } from "~/lib/fonts";
 import { routing } from "~/lib/i18n/navigation";
 import { getBaseUrl } from "~/lib/url";
@@ -54,8 +55,8 @@ export default async function RootLayout({
 
   return (
     // suppressHydrationWarning用于防止主题切换时服务端和客户端渲染不匹配导致的水合错误
-    <html lang={locale} suppressHydrationWarning>
-      <body className={cn(inter.className, "antialiased")}>
+    <html lang={locale} suppressHydrationWarning className={cn("antialiased", inter.variable)}>
+      <body>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -63,7 +64,7 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <NextIntlClientProvider locale={locale} messages={messages}>
-            {children}
+            <TooltipProvider>{children}</TooltipProvider>
           </NextIntlClientProvider>
         </ThemeProvider>
         <Analytics />

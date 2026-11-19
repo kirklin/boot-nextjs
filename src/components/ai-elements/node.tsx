@@ -22,7 +22,7 @@ export function Node({ handles, className, ...props }: NodeProps) {
   return (
     <Card
       className={cn(
-        "node-container relative size-full h-auto w-sm gap-0 rounded-md p-0",
+        "node-container relative size-full h-auto w-sm gap-0 overflow-visible rounded-md p-0",
         className,
       )}
       {...props}

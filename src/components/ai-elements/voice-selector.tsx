@@ -131,8 +131,15 @@ export function VoiceSelectorContent({
 
 export type VoiceSelectorDialogProps = ComponentProps<typeof CommandDialog>;
 
-export function VoiceSelectorDialog(props: VoiceSelectorDialogProps) {
-  return <CommandDialog {...props} />;
+export function VoiceSelectorDialog({
+  children,
+  ...props
+}: VoiceSelectorDialogProps) {
+  return (
+    <CommandDialog {...props}>
+      <Command>{children}</Command>
+    </CommandDialog>
+  );
 }
 
 export type VoiceSelectorInputProps = ComponentProps<typeof CommandInput>;
