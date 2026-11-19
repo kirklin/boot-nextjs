@@ -21,6 +21,7 @@ A modern Next.js starter template built for ai SaaS applications.
 - **Payments** — Stripe integration built-in
 - **Database** — PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/)
 - **AI SDK** — Vercel AI SDK for streaming LLM responses
+- **AI Chat** — dashboard chat on a [Pi](https://github.com/earendil-works/pi) agent with tool calling, using any model in the pi-ai catalog
 - **UI Components** — [shadcn/ui](https://ui.shadcn.com/) + Radix UI
 - **Internationalization** — [next-intl](https://next-intl.dev/) for multi-language support
 - **Type Safe** — End-to-end TypeScript + Zod validation
@@ -81,6 +82,8 @@ If port 5432 is already in use, set `POSTGRES_PORT=5433` in `.env` and update `D
 
 To test Stripe webhooks locally, run `pnpm stripe:listen` (Dockerized Stripe CLI; requires `STRIPE_SECRET_KEY` in `.env`) and copy the printed `whsec_...` into `STRIPE_WEBHOOK_SECRET`.
 
+To turn on the dashboard AI chat, set `AI_MODEL` (for example `deepseek/deepseek-flash`) and that provider's key (here `DEEPSEEK_API_KEY`) in `.env`. For a local model, run an OpenAI-compatible server such as Ollama and set `AI_BASE_URL=http://localhost:11434/v1` with `AI_MODEL=ollama/<model>`.
+
 ### Trim the template
 
 Don't need everything? Right after cloning, run:
@@ -89,9 +92,10 @@ Don't need everything? Right after cloning, run:
 pnpm trim
 ```
 
-An interactive picker lets you choose which features to keep — AI components, Stripe payments, auth + dashboard + database. The tool validates the whole change set before touching a single file, then deletes the code, removes the dependencies, cleans env/config/locales/docs, regenerates migrations where needed, verifies the result with ESLint + TypeScript, and removes itself only after everything passes.
+An interactive picker lets you choose which features to keep — AI components, the AI chat, Stripe payments, auth + dashboard + database. The tool validates the whole change set before touching a single file, then deletes the code, removes the dependencies, cleans env/config/locales/docs, regenerates migrations where needed, verifies the result with ESLint + TypeScript, and removes itself only after everything passes.
 
-- `pnpm trim --remove ai` — drop the AI component library and its 13 dependencies
+- `pnpm trim --remove ai` — drop the AI component library and the AI chat built on it, with their 17 dependencies
+- `pnpm trim --remove chat` — drop the AI chat and Pi, keep the AI components
 - `pnpm trim --remove payments` (or `--preset no-payments`) — keep auth + dashboard, remove Stripe
 - `pnpm trim --preset landing` — marketing site only (removes AI, payments, auth, database)
 - add `--dry-run` to preview the plan without changing anything

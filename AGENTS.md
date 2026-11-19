@@ -72,9 +72,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Message text is rendered by Streamdown. Every Streamdown package needs an `@source` line in `src/styles/global.css`, and components that use the math plugin import `katex/dist/katex.min.css`.
 - The AI SDK docs for the installed version are in `node_modules/ai/docs/`.
 
+## AI chat
+
+- The dashboard chat (`src/app/[locale]/dashboard/chat`, `src/components/dashboard/chat-panel.tsx`) uses `useChat` from `@ai-sdk/react` with the AI Elements components.
+- `POST /api/chat` runs a Pi agent (`@earendil-works/pi-agent-core`) and `src/lib/ai/chat.ts` turns its events into an AI SDK UI message stream. `src/lib/ai/messages.ts` converts the history the browser sends back into the agent's transcript.
+- `AI_MODEL` is `<provider>/<model>` from the pi-ai catalog, and pi-ai reads each provider's key from its usual variable (`DEEPSEEK_API_KEY`, `OPENAI_API_KEY`, ...). With `AI_BASE_URL`, `AI_MODEL` names a model on that OpenAI-compatible server instead (Ollama, LM Studio, vLLM). Without `AI_MODEL` the route responds with 503.
+- Add tools to `src/lib/ai/tools.ts` as `AgentTool`s with pi-schema parameters. A tool that fails throws; the agent reports the error to the model.
+- Keep the Pi packages in `serverExternalPackages` in `next.config.mjs`: they load provider code through imports a bundler cannot follow.
+- Docs for the installed versions: `node_modules/@earendil-works/pi-ai/README.md` and `node_modules/@earendil-works/pi-agent-core/README.md`.
+
 ## Trimming the template
 
-- `pnpm trim --remove <features> --yes` removes features (`ai`, `payments`, `app`, comma-separated) with their code, dependencies, env variables, translations and docs; `pnpm trim --preset landing --yes` keeps only the marketing site. Preview with `--dry-run`. It needs a clean git tree and deletes itself when done.
+- `pnpm trim --remove <features> --yes` removes features (`ai`, `chat`, `payments`, `app`, comma-separated) with their code, dependencies, env variables, translations and docs; `pnpm trim --preset landing --yes` keeps only the marketing site. Preview with `--dry-run`. It needs a clean git tree and deletes itself when done.
 
 ## Git
 

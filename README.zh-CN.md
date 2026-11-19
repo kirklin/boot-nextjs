@@ -26,6 +26,7 @@
 - **支付系统** — 内置 Stripe 支付集成
 - **数据库** — PostgreSQL + [Drizzle ORM](https://orm.drizzle.team/)
 - **AI SDK** — Vercel AI SDK，支持流式 LLM 响应
+- **AI 对话** — 后台的 AI 对话基于 [Pi](https://github.com/earendil-works/pi) 代理，支持工具调用，可以用 pi-ai 目录里的任何模型
 - **UI 组件** — [shadcn/ui](https://ui.shadcn.com/) + Radix UI
 - **国际化** — [next-intl](https://next-intl.dev/) 多语言支持
 - **类型安全** — 端到端 TypeScript + Zod 校验
@@ -86,6 +87,8 @@ pnpm dev
 
 本地测试 Stripe Webhook：运行 `pnpm stripe:listen`（Docker 化的 Stripe CLI，需要 `.env` 中的 `STRIPE_SECRET_KEY`），并把输出的 `whsec_...` 填入 `STRIPE_WEBHOOK_SECRET`。
 
+开启后台的 AI 对话：在 `.env` 中设置 `AI_MODEL`（例如 `deepseek/deepseek-flash`）和对应服务商的密钥（这里是 `DEEPSEEK_API_KEY`）。用本地模型时，运行 Ollama 这类 OpenAI 兼容服务，设置 `AI_BASE_URL=http://localhost:11434/v1` 和 `AI_MODEL=ollama/<模型>`。
+
 ### 按需精简模板
 
 不需要全部功能？clone 后立即运行：
@@ -94,9 +97,10 @@ pnpm dev
 pnpm trim
 ```
 
-交互式勾选要保留的功能——AI 组件、Stripe 支付、登录 + 后台 + 数据库。工具会先在内存中校验完整变更集（一个锚点失配都不会动任何文件），然后删除代码、清理依赖、环境变量、配置、翻译和文档，必要时重新生成数据库迁移，用 ESLint + TypeScript 验证通过后才自我删除。
+交互式勾选要保留的功能——AI 组件、AI 对话、Stripe 支付、登录 + 后台 + 数据库。工具会先在内存中校验完整变更集（一个锚点失配都不会动任何文件），然后删除代码、清理依赖、环境变量、配置、翻译和文档，必要时重新生成数据库迁移，用 ESLint + TypeScript 验证通过后才自我删除。
 
-- `pnpm trim --remove ai` — 移除 AI 组件库及其 13 个依赖
+- `pnpm trim --remove ai` — 移除 AI 组件库和基于它的 AI 对话，共 17 个依赖
+- `pnpm trim --remove chat` — 移除 AI 对话和 Pi，保留 AI 组件
 - `pnpm trim --remove payments`（或 `--preset no-payments`）— 保留登录和后台，移除 Stripe
 - `pnpm trim --preset landing` — 纯展示站（移除 AI、支付、登录、数据库）
 - 加 `--dry-run` 可预览计划而不做任何改动
