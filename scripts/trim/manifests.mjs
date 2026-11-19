@@ -39,6 +39,11 @@ export const ai = {
       find: / {2}\{ key: "ai", [^\n]*\},\n/,
       replace: "",
     },
+    {
+      file: "src/styles/global.css",
+      find: /@source "\.\.\/\.\.\/node_modules\/streamdown\/dist\/\*\.js";\n(?:@source "\.\.\/\.\.\/node_modules\/@streamdown\/[a-z]+\/dist\/\*\.js";\n)+\n/,
+      replace: "",
+    },
     // Best-effort README and AGENTS.md cleanup.
     {
       file: "README.md",
@@ -84,6 +89,7 @@ export const ai = {
     "media-chrome",
     "@rive-app/react-webgl2",
     "@radix-ui/react-use-controllable-state",
+    "katex",
   ],
   removeDevDependencies: [],
   removeScripts: [],

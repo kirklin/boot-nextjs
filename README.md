@@ -91,7 +91,7 @@ pnpm trim
 
 An interactive picker lets you choose which features to keep — AI components, Stripe payments, auth + dashboard + database. The tool validates the whole change set before touching a single file, then deletes the code, removes the dependencies, cleans env/config/locales/docs, regenerates migrations where needed, verifies the result with ESLint + TypeScript, and removes itself only after everything passes.
 
-- `pnpm trim --remove ai` — drop the AI component library and its 12 dependencies
+- `pnpm trim --remove ai` — drop the AI component library and its 13 dependencies
 - `pnpm trim --remove payments` (or `--preset no-payments`) — keep auth + dashboard, remove Stripe
 - `pnpm trim --preset landing` — marketing site only (removes AI, payments, auth, database)
 - add `--dry-run` to preview the plan without changing anything

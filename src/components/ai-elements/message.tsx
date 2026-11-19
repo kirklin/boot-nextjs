@@ -34,6 +34,7 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils/index";
+import "katex/dist/katex.min.css";
 
 const MessageContext = createContext<UIMessage["role"] | null>(null);
 

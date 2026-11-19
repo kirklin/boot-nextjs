@@ -27,6 +27,7 @@ import {
   TraceTitle,
 } from "~/components/ui/trace";
 import { cn } from "~/lib/utils/index";
+import "katex/dist/katex.min.css";
 
 interface ReasoningContextValue {
   isStreaming: boolean;

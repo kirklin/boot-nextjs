@@ -69,6 +69,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## AI components
 
 - `src/components/ai-elements` holds chat and agent interface components built on `~/components/ui` ([shadcn AI Elements](https://ui.shadcn.com/docs/ai-elements)). Reuse them for AI features.
+- Message text is rendered by Streamdown. Every Streamdown package needs an `@source` line in `src/styles/global.css`, and components that use the math plugin import `katex/dist/katex.min.css`.
 - The AI SDK docs for the installed version are in `node_modules/ai/docs/`.
 
 ## Trimming the template
