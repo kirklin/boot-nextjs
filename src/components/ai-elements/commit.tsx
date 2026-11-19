@@ -184,11 +184,11 @@ export function CommitTimestamp({
   const [formatted, setFormatted] = useState("");
 
   const updateFormatted = useCallback(() => {
-    // eslint-disable-next-line react/set-state-in-effect
     setFormatted(formatRelativeDate(date));
   }, [date]);
 
   useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
     updateFormatted();
   }, [updateFormatted]);
 

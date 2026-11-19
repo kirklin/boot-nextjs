@@ -64,9 +64,7 @@ function Carousel({
     if (!api) {
       return;
     }
-    // eslint-disable-next-line react/set-state-in-effect
     setCanScrollPrev(api.canScrollPrev());
-    // eslint-disable-next-line react/set-state-in-effect
     setCanScrollNext(api.canScrollNext());
   }, []);
 
@@ -102,6 +100,7 @@ function Carousel({
     if (!api) {
       return;
     }
+    // eslint-disable-next-line react/set-state-in-effect
     onSelect(api);
     api.on("reInit", onSelect);
     api.on("select", onSelect);
