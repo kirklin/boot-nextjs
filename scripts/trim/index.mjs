@@ -269,7 +269,7 @@ function printPlan(plan) {
     }
   }
   if (plan.optionalSkips.length) {
-    note(`${plan.optionalSkips.length} optional doc cleanups skipped (anchors drifted) — review the READMEs afterwards.`);
+    note(`${plan.optionalSkips.length} optional doc cleanups skipped (anchors drifted) — review the READMEs and AGENTS.md afterwards.`);
   }
   console.log("");
 }
@@ -417,6 +417,6 @@ if (!keepTool) {
 heading(`✔ Done — removed: ${features.map(f => f.title).join(" · ")}`);
 console.log(`  Next steps:
   • ${cyan("pnpm dev")} — check the result
-  • review ${cyan("git diff")} and the READMEs
+  • review ${cyan("git diff")}, the READMEs and AGENTS.md
   • commit the trimmed template
 `);

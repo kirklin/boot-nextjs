@@ -39,7 +39,7 @@ export const ai = {
       find: / {2}\{ key: "ai", [^\n]*\},\n/,
       replace: "",
     },
-    // Best-effort README cleanup.
+    // Best-effort README and AGENTS.md cleanup.
     {
       file: "README.md",
       find: /- \*\*AI SDK\*\* — Vercel AI SDK for streaming LLM responses\n/,
@@ -61,6 +61,12 @@ export const ai = {
     {
       file: "README.zh-CN.md",
       find: /\| AI +\| Vercel AI SDK +\|\n/,
+      replace: "",
+      optional: true,
+    },
+    {
+      file: "AGENTS.md",
+      find: /\n## AI components\n[\s\S]*?(?=\n## )/,
       replace: "",
       optional: true,
     },
@@ -253,7 +259,7 @@ export const payments = {
       find: /\n# -+\n# Payment with Stripe[\s\S]*$/,
       replace: "\n",
     },
-    // README patches are best-effort: the docs evolve independently.
+    // README and AGENTS.md patches are best-effort: the docs evolve independently.
     {
       file: "README.md",
       find: /## Payments \(Stripe\)[\s\S]*?(?=\n## )/,
@@ -299,6 +305,12 @@ export const payments = {
     {
       file: "README.zh-CN.md",
       find: /\| 支付 +\| Stripe +\|\n/,
+      replace: "",
+      optional: true,
+    },
+    {
+      file: "AGENTS.md",
+      find: /\n## Payments\n[\s\S]*?(?=\n## )/,
       replace: "",
       optional: true,
     },
@@ -395,7 +407,7 @@ export const app = {
       find: /\n# Better Auth configuration[\s\S]*?GOOGLE_CLIENT_SECRET=""\n/,
       replace: "\n",
     },
-    // Best-effort README cleanup; review the READMEs afterwards.
+    // Best-effort README and AGENTS.md cleanup; review them afterwards.
     {
       file: "README.md",
       find: /- \*\*Authentication\*\* — Secure auth with \[Better Auth\]\(https:\/\/www\.better-auth\.com\/\)\n/,
@@ -465,6 +477,12 @@ export const app = {
     {
       file: "README.zh-CN.md",
       find: /\n如果本机 5432 端口已被占用.*\n/,
+      replace: "",
+      optional: true,
+    },
+    {
+      file: "AGENTS.md",
+      find: /\n## Auth and database\n[\s\S]*?(?=\n## )/,
       replace: "",
       optional: true,
     },
@@ -541,8 +559,9 @@ export const PRESETS = {
   "landing": ["ai", "payments", "app"],
 };
 
-/** Trim-section anchors for README self-cleanup. */
+/** Trim-section anchors for the docs' self-cleanup (READMEs, AGENTS.md). */
 export const TRIM_DOC_SECTIONS = [
   ["README.md", /\n### Trim the template\n[\s\S]*?(?=\n### |\n## )/],
   ["README.zh-CN.md", /\n### 按需精简模板\n[\s\S]*?(?=\n### |\n## )/],
+  ["AGENTS.md", /\n## Trimming the template\n[\s\S]*?(?=\n## )/],
 ];
