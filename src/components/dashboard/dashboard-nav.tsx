@@ -5,6 +5,7 @@ import {
   CreditCard,
   LayoutDashboard,
   Mail,
+  MessageSquare,
   User,
 } from "lucide-react";
 import Image from "next/image";
@@ -17,6 +18,11 @@ const navItems = [
     title: "Overview",
     href: "/dashboard",
     icon: LayoutDashboard,
+  },
+  {
+    title: "AI Chat",
+    href: "/dashboard/chat",
+    icon: MessageSquare,
   },
   {
     title: "Profile",

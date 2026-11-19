@@ -332,5 +332,13 @@
     "description": "您访问的页面不存在或已被移动。",
     "backHome": "返回首页",
     "explorePricing": "查看定价"
+  },
+  "Chat": {
+    "emptyTitle": "开始对话",
+    "emptyDescription": "有什么问题都可以问，模型一边生成一边显示回答。",
+    "placeholder": "给助手发消息…",
+    "thinking": "正在思考…",
+    "error": "回答没有生成成功。",
+    "retry": "重试"
   }
 }

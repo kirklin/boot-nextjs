@@ -332,5 +332,13 @@
     "description": "The page you are looking for doesn't exist or has been moved.",
     "backHome": "Back to Home",
     "explorePricing": "View Pricing"
+  },
+  "Chat": {
+    "emptyTitle": "Start a conversation",
+    "emptyDescription": "Ask anything. Replies stream in as the model writes them.",
+    "placeholder": "Message the assistant…",
+    "thinking": "Thinking…",
+    "error": "The reply could not be generated.",
+    "retry": "Try again"
   }
 }

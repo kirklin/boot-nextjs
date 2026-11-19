@@ -5,6 +5,8 @@ import { useTimeline } from "~/components/landing/use-timeline";
 import { cn } from "~/lib/utils";
 
 export interface TrimPlan {
+  /** Titles of the removed features: the unchecked one, then the ones that depend on it. */
+  removed: string[];
   deletions: number;
   patches: number;
   files: number;
@@ -58,7 +60,7 @@ export function TrimTerminal({ features, plan }: TrimTerminalProps) {
   const { ref, frame } = useTimeline<HTMLDivElement>(DURATIONS);
   const screenRef = useRef<HTMLDivElement>(null);
   const outputRef = useRef<HTMLDivElement>(null);
-  const [removed] = features;
+  const removed = plan.removed.join(" · ");
   const steps = [`apply ${plan.deletions + plan.patches} changes`, ...CHECKS];
   const running = frame - STEPS;
 
@@ -122,8 +124,11 @@ export function TrimTerminal({ features, plan }: TrimTerminalProps) {
 
           {frame >= PLAN && (
             <>
+              {plan.removed.slice(1).map(title => (
+                <p key={title} className={dim}>{`  ${title} depends on a removed feature — removing it too.`}</p>
+              ))}
               <Blank />
-              <p className={heading}>{`Removing: ${removed.title}`}</p>
+              <p className={heading}>{`Removing: ${removed}`}</p>
               <Blank />
               <p>
                 {"  "}
@@ -172,7 +177,7 @@ export function TrimTerminal({ features, plan }: TrimTerminalProps) {
           {frame === DONE && (
             <>
               <Blank />
-              <p className={heading}>{`✔ Done — removed: ${removed.title}`}</p>
+              <p className={heading}>{`✔ Done — removed: ${removed}`}</p>
               <Blank />
               <p>  Next steps:</p>
               <p>

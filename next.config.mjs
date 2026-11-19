@@ -11,6 +11,8 @@ const nextConfig = {
       },
     ],
   },
+  // pi-ai loads each provider's API on first use through imports a bundler cannot follow.
+  serverExternalPackages: ["@earendil-works/pi-ai", "@earendil-works/pi-agent-core", "@earendil-works/pi-schema"],
   // Security headers
   headers: async () => [
     {

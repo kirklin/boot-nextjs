@@ -22,6 +22,13 @@ const envSchema = z.object({
 
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+
+  // AI chat (src/lib/ai): "<provider>/<model>" from the pi-ai catalog, e.g. "deepseek/deepseek-flash".
+  // With AI_BASE_URL it names a model on that OpenAI-compatible server instead, e.g. "ollama/qwen3:1.7b".
+  AI_MODEL: z.string().optional(),
+  AI_THINKING_LEVEL: z.enum(["off", "minimal", "low", "medium", "high"]).default("off"),
+  AI_BASE_URL: z.string().optional(),
+  AI_API_KEY: z.string().optional(),
 });
 
 export const env = envSchema.parse(process.env);

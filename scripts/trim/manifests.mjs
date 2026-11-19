@@ -98,6 +98,90 @@ export const ai = {
   regenerateMigrations: false,
 };
 
+/** Dashboard AI chat: a Pi agent behind /api/chat, rendered with the AI components. */
+export const chat = {
+  name: "chat",
+  title: "AI chat",
+  hint: "Pi agent, /api/chat, dashboard chat page",
+  requires: ["ai", "app"],
+  deletions: [
+    "src/lib/ai",
+    "src/app/api/chat",
+    "src/app/[locale]/dashboard/chat",
+    "src/components/dashboard/chat-panel.tsx",
+  ],
+  replacements: [],
+  patches: [
+    {
+      file: "src/components/dashboard/dashboard-nav.tsx",
+      find: / {2}\{\n {4}title: "AI Chat",\n {4}href: "\/dashboard\/chat",\n {4}icon: MessageSquare,\n {2}\},\n/,
+      replace: "",
+    },
+    {
+      file: "src/components/dashboard/dashboard-nav.tsx",
+      find: / {2}MessageSquare,\n/,
+      replace: "",
+    },
+    {
+      file: "src/config/server.ts",
+      find: /\n {2}\/\/ AI chat[^\n]*\n(?: {2}\/\/[^\n]*\n)*(?: {2}AI_[A-Z_]+: [^\n]*\n)+/,
+      replace: "",
+    },
+    {
+      file: "next.config.mjs",
+      find: / {2}\/\/ pi-ai loads[^\n]*\n {2}serverExternalPackages: \[[^\]]*\],\n/,
+      replace: "",
+    },
+    {
+      file: ".env.example",
+      find: /\n# -+\n# AI chat \(Pi\)\n[\s\S]*?\n# -+\n[\s\S]*?(?=\n# -+\n|$)/,
+      replace: "",
+    },
+    // README and AGENTS.md patches are best-effort.
+    {
+      file: "README.md",
+      find: /- \*\*AI Chat\*\* — [^\n]*\n/,
+      replace: "",
+      optional: true,
+    },
+    {
+      file: "README.md",
+      find: /\nTo turn on the dashboard AI chat[^\n]*\n/,
+      replace: "",
+      optional: true,
+    },
+    {
+      file: "README.zh-CN.md",
+      find: /- \*\*AI 对话\*\* — [^\n]*\n/,
+      replace: "",
+      optional: true,
+    },
+    {
+      file: "README.zh-CN.md",
+      find: /\n开启后台的 AI 对话[^\n]*\n/,
+      replace: "",
+      optional: true,
+    },
+    {
+      file: "AGENTS.md",
+      find: /\n## AI chat\n[\s\S]*?(?=\n## )/,
+      replace: "",
+      optional: true,
+    },
+  ],
+  removeDependencies: [
+    "@earendil-works/pi-ai",
+    "@earendil-works/pi-agent-core",
+    "@earendil-works/pi-schema",
+    "@ai-sdk/react",
+  ],
+  removeDevDependencies: [],
+  removeScripts: [],
+  removeLocaleNamespaces: ["Chat"],
+  removeLocaleKeys: [],
+  regenerateMigrations: false,
+};
+
 /** Stripe subscriptions + one-time payments. */
 export const payments = {
   name: "payments",
@@ -552,7 +636,7 @@ export const trimTool = {
 };
 
 /** All features, in the order they must be applied. */
-export const FEATURES = [ai, payments, app];
+export const FEATURES = [ai, chat, payments, app];
 
 /** Files several features (or the trim tool's tile) use: deleted once all of them are removed. */
 export const SHARED_FILES = [
