@@ -543,6 +543,6 @@ export const PRESETS = {
 
 /** Trim-section anchors for README self-cleanup. */
 export const TRIM_DOC_SECTIONS = [
-  ["README.md", /### Trim the template\n[\s\S]*?(?=\n### |\n## )/],
-  ["README.zh-CN.md", /### 按需精简模板\n[\s\S]*?(?=\n### |\n## )/],
+  ["README.md", /\n### Trim the template\n[\s\S]*?(?=\n### |\n## )/],
+  ["README.zh-CN.md", /\n### 按需精简模板\n[\s\S]*?(?=\n### |\n## )/],
 ];
