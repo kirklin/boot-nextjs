@@ -430,6 +430,7 @@ export const app = {
     "src/app/api",
     "src/app/[locale]/(auth)",
     "src/app/[locale]/dashboard",
+    "src/components/auth",
     "src/components/dashboard",
     "src/components/landing/tiles/auth-tile.tsx",
     "src/components/landing/tiles/dashboard-tile.tsx",

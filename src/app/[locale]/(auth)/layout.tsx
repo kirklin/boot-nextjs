@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { setRequestLocale } from "next-intl/server";
 import Image from "next/image";
-import { BackgroundBeams } from "~/components/background-beams";
+import { FlutedGlass } from "~/components/fluted-glass";
 import { LanguageSwitcher } from "~/components/language-switcher";
 import { ModeToggle } from "~/components/theme-toggle";
 import { Link } from "~/lib/i18n/navigation";
@@ -13,56 +14,35 @@ export const metadata: Metadata = {
 
 export default async function AuthLayout({
   children,
+  params,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
-  const t = await getTranslations("Auth");
-  return (
-    <main className="relative flex h-screen w-full flex-col overflow-hidden">
-      <div className="absolute right-5 top-5 z-50">
-        <div className="flex items-center backdrop-blur-sm rounded-full border shadow px-1 py-1 bg-background/50 hover:bg-background/70 transition-colors">
-          <LanguageSwitcher />
-          <div className="w-px h-5 bg-border mx-0.5"></div>
-          <ModeToggle />
-        </div>
-      </div>
-      <div className="flex-1">
-        <div className="flex min-h-screen w-full">
-          <div className="relative hidden flex-col border-r bg-muted p-10 lg:flex lg:w-1/2">
-            <div className="absolute inset-0 h-full w-full">
-              <BackgroundBeams />
-            </div>
-            <div className="z-10">
-              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <Image
-                  src="/favicon.ico"
-                  alt={t("logoAlt")}
-                  width={32}
-                  height={32}
-                  className="rounded-md"
-                />
-                <h1 className="text-2xl font-bold animate-in-out-in duration-1000">
-                  Boot Next.js
-                </h1>
-              </Link>
-              <p className="mt-2 text-muted-foreground max-w-md">
-                {t("brandTagline")}
-              </p>
-            </div>
-            <div className="flex-1" />
-            <div className="z-10 mb-6 space-y-2">
-              <h2 className="text-xl font-semibold">{t("brandHeadline")}</h2>
-              <p className="text-muted-foreground">
-                {t("brandSubline")}
-              </p>
-            </div>
-          </div>
+  const { locale } = await params;
+  // Enable static rendering
+  setRequestLocale(locale);
 
-          <div className="w-full bg-background p-6 lg:w-1/2 flex items-center justify-center">
-            {children}
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="flex flex-col px-5 pb-10 sm:px-8">
+        <header className="flex h-16 items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 transition-opacity hover:opacity-70">
+            <Image src="/favicon.ico" alt="" width={22} height={22} className="rounded-full" />
+            <span className="text-[15px] font-semibold tracking-tight">Boot Next.js</span>
+          </Link>
+          <div className="flex items-center gap-0.5">
+            <LanguageSwitcher />
+            <ModeToggle />
           </div>
-        </div>
+        </header>
+        {/* Hung from a fixed height instead of centered, so the heading stays put when the form gets longer. */}
+        <main className="mx-auto w-full max-w-[22.5rem] pt-[clamp(2rem,14dvh,9rem)]">{children}</main>
       </div>
-    </main>
+
+      <div className="sticky top-2 m-2 hidden h-[calc(100dvh-1rem)] overflow-hidden rounded-[28px] bg-[#f2f4f7] lg:block dark:bg-[#16307a]">
+        <FlutedGlass />
+      </div>
+    </div>
   );
 }
