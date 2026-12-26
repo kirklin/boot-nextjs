@@ -17,6 +17,7 @@ import {
   useRef,
 } from "react";
 import { Streamdown } from "streamdown";
+import { useMermaidOptions } from "~/components/ai-elements/use-mermaid-options";
 import {
   Trace,
   TraceCollapsible,
@@ -171,11 +172,17 @@ export type ReasoningContentProps = ComponentProps<
 const streamdownPlugins = { cjk, code, math, mermaid };
 
 export const ReasoningContent = memo(
-  ({ children, ...props }: ReasoningContentProps) => (
-    <TraceCollapsibleContent {...props}>
-      <Streamdown plugins={streamdownPlugins}>{children}</Streamdown>
-    </TraceCollapsibleContent>
-  ),
+  ({ children, ...props }: ReasoningContentProps) => {
+    const mermaidOptions = useMermaidOptions();
+
+    return (
+      <TraceCollapsibleContent {...props}>
+        <Streamdown mermaid={mermaidOptions} plugins={streamdownPlugins}>
+          {children}
+        </Streamdown>
+      </TraceCollapsibleContent>
+    );
+  },
 );
 
 Reasoning.displayName = "Reasoning";
