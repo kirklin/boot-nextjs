@@ -330,10 +330,9 @@
     "userAvatar": "User avatar"
   },
   "NotFound": {
-    "title": "Page not found",
-    "description": "The page you are looking for doesn't exist or has been moved.",
-    "backHome": "Back to Home",
-    "explorePricing": "View Pricing"
+    "title": "This page doesn't exist",
+    "description": "The link may be broken, or the page may have moved.",
+    "backHome": "Back to home"
   },
   "Chat": {
     "emptyTitle": "Start a conversation",

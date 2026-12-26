@@ -1,6 +1,5 @@
-import { ChevronLeft, Compass } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { BackgroundBeams } from "~/components/background-beams";
+import { FlutedGlass } from "~/components/fluted-glass";
 import { Button } from "~/components/ui/button";
 import { Link } from "~/lib/i18n/navigation";
 
@@ -8,28 +7,20 @@ export default async function NotFoundPage() {
   const t = await getTranslations("NotFound");
 
   return (
-    <main className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-background p-6">
-      <div className="absolute inset-0 h-full w-full">
-        <BackgroundBeams />
+    <main className="flex min-h-dvh flex-col p-2">
+      <div className="relative min-h-64 flex-1 overflow-hidden rounded-[28px] bg-[#f2f4f7] dark:bg-[#16307a]">
+        {/* Covered by the picture, which shows the same number. */}
+        <p className="absolute inset-0 grid place-items-center text-[25vmin] font-semibold">404</p>
+        <FlutedGlass picture="notFound" />
       </div>
-      <div className="z-10 flex max-w-md flex-col items-center text-center">
-        <p className="text-8xl font-bold tracking-tighter text-primary/20 select-none">404</p>
-        <h1 className="mt-4 text-2xl font-bold">{t("title")}</h1>
-        <p className="mt-2 text-muted-foreground">{t("description")}</p>
-        <div className="mt-8 flex gap-3">
-          <Button asChild>
-            <Link href="/">
-              <ChevronLeft className="mr-1 h-4 w-4" />
-              {t("backHome")}
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/pricing">
-              <Compass className="mr-1 h-4 w-4" />
-              {t("explorePricing")}
-            </Link>
-          </Button>
+      <div className="flex flex-col gap-6 px-3 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div>
+          <h1 className="text-[1.75rem]/tight font-semibold tracking-[-0.02em] [&:lang(zh)]:tracking-normal">{t("title")}</h1>
+          <p className="mt-2 text-[15px] text-muted-foreground">{t("description")}</p>
         </div>
+        <Button asChild className="h-11 rounded-full px-6 text-[15px]">
+          <Link href="/">{t("backHome")}</Link>
+        </Button>
       </div>
     </main>
   );

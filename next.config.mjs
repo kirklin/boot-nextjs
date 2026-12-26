@@ -26,6 +26,8 @@ const nextConfig = {
   ],
   // Optimize heavy package imports for faster dev & smaller bundles
   experimental: {
+    // Lets src/app/global-not-found.tsx answer addresses that match no route.
+    globalNotFound: true,
     optimizePackageImports: ["lucide-react", "recharts"],
     // `typescript` is aliased to @typescript/typescript6, which ships bin/tsc6
     // instead of bin/tsc so it does not collide with @typescript/native.

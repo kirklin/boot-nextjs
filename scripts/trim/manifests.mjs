@@ -405,7 +405,7 @@ export const payments = {
       optional: true,
     },
   ],
-  removeDependencies: ["@better-auth/stripe", "stripe"],
+  removeDependencies: ["@better-auth/stripe", "framer-motion", "stripe"],
   removeDevDependencies: [],
   removeScripts: ["stripe:listen", "stripe:seed"],
   removeLocaleNamespaces: ["Pricing", "Billing", "PaymentResult"],
