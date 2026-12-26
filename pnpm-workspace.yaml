@@ -5,6 +5,11 @@ shellEmulator: true
 # Patched versions for vulnerable transitive dependencies whose parents still pin
 # the affected range. Each key only matches vulnerable versions.
 overrides:
+  # @ai-sdk/gateway pins 6.0.4, whose publish record trustPolicy rejects. Later releases have an approver.
+  "@vercel/oidc@>=6.0.0 <6.0.8": ^6.0.8
+  css-select@<7.0.0: ^7.0.0
+  css-what@<8.1.0: ^8.1.0
+  domutils@<4.1.0: ^4.1.2
   esbuild@<0.25.0: ^0.25.12
   katex@<0.18.2: ^0.19.1
   minimatch@>=10.0.0 <11.0.1: ^11.0.1

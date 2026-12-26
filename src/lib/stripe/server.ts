@@ -3,7 +3,7 @@ import { env } from "~/config/server";
 
 export const stripe = env.STRIPE_SECRET_KEY
   ? new Stripe(env.STRIPE_SECRET_KEY, {
-      apiVersion: "2026-10-28.endive",
+      apiVersion: "2026-12-16.endive",
       typescript: true,
     })
   : null;
